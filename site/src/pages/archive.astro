@@ -1,0 +1,5 @@
+---
+import Layout from '../layouts/Layout.astro';
+import {base,t} from '../lib/content';
+---
+<Layout title={t('项目','Projects')}><meta http-equiv="refresh" content={`0;url=${base}/projects/`}/><p><a href={`${base}/projects/`}>{t('查看项目归档','View projects')} →</a></p></Layout>

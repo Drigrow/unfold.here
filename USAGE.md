@@ -1,0 +1,34 @@
+# Writing and publishing
+
+**English** · [简体中文](USAGE.zh-CN.md)
+
+
+Run `python scripts/start_local.py` from the project root. It starts the server and build worker and prints the admin address and access key. Keep the window open. Press Ctrl+C to stop, then run it again to restart. If an older server occupies port 8080, stop it first or use `--port 8081`.
+
+Use the top-right language switch for the interface. The editor’s Chinese and English tabs edit two versions of the same entry. Missing English text is shown with an explicit original-text notice on the English site.
+
+Choose Article for writing and project notes, or Photography for an album. The project field is the first tag; articles are grouped by it automatically. Optional fields can be left blank, including the page address, which is generated for you.
+
+Write plain text, use formatting buttons, paste images with Ctrl+V, or drag images into the editor. The live preview shows the result. Albums have visual photo ordering, captions, optional camera details and cover selection.
+
+In AI settings, add your OpenAI-compatible provider URL, model ID and API key. Enable JSON output if the model supports it. Translate to the other language, or describe what your article is about and generate project/tag suggestions. Results go into the draft for review and are never published automatically. Keys stay on the server and are excluded from content backups.
+
+Save a draft, open the full-page preview, then publish. The progress section distinguishes queued builds, failures and live releases. Chinese and English pages are built and installed together.
+
+## AI provider setup
+
+Open AI settings in the sidebar. Add a name, the OpenAI-compatible base URL (usually ending in `/v1`), a model ID, and your API key. Save and use the provider. You can keep several provider configurations. Saving settings makes no model request.
+
+Enable JSON output when supported; disable it if the provider rejects `response_format`. The translation action fills the other language's title, summary, body, and tags. Tag generation uses your current text and optional natural-language guidance; the first tag becomes the project. Existing target text or tags require confirmation before replacement.
+
+Review the generated draft, save it, preview the full page, and publish explicitly. Provider keys are stored in `DATA_DIR/settings/ai.json` and omitted from content backup ZIPs. Reconfigure providers after a content-only restore.
+
+## Photos and page addresses
+
+Choose Photography and add one or several photos. Each photo has a caption, optional accessible description, camera, lens, film/ISO, and exposure fields. Move photos up or down, remove them, or select a cover. Switch the content language to edit the other language's captions.
+
+Page addresses are optional and generated when blank. A custom address uses lowercase letters, numbers, and hyphens; it becomes fixed after the first publication. Source code and demo URLs are optional. Previously published project entries retain their existing URLs and appear in the writing list.
+
+## Publication state
+
+Saving only changes the draft. A preview builds an authenticated copy without changing the public release. Publishing and unpublishing both wait for the build worker; a failed build keeps the previous public release. Retry failed builds in the progress panel. To revert content, restore a revision as a draft and publish it explicitly.

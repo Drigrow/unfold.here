@@ -1,0 +1,382 @@
+<div id="unfold-bookshelf" data-mode="cover" aria-label="unfold.here 书架与阅读">
+  <!-- UNFOLD_CONTENT_DATA -->
+  <header class="uf-header">
+    <span class="uf-brand">unfold.here</span>
+    <span class="uf-label">一本持续展开的书</span>
+  </header>
+  <nav class="uf-chapters" aria-label="全站章节">
+    <button type="button" data-view="contents" aria-pressed="true">目录</button>
+    <button type="button" data-entry="0">技术</button>
+    <button type="button" data-entry="4">摄影</button>
+    <button type="button" data-entry="5">项目</button>
+    <button type="button" class="uf-appearance-trigger">装帧</button>
+  </nav>
+  <div class="uf-stage">
+    <div class="uf-halo" aria-hidden="true"></div>
+    <div class="uf-shelf" role="group" aria-label="选择另一本书">
+      <button type="button" class="uf-choice" data-material="magic" aria-pressed="true">
+        <span class="uf-mini" data-skin="magic" aria-hidden="true"><span class="uf-mini-title">unfold<br>.here</span><span class="uf-mini-symbol">✦</span></span>
+        <span class="uf-slot" aria-hidden="true"></span>
+        <span class="uf-choice-label">魔法旧书</span>
+      </button>
+      <button type="button" class="uf-choice" data-material="linen" aria-pressed="false">
+        <span class="uf-mini" data-skin="linen" aria-hidden="true"><span class="uf-mini-title">unfold<br>.here</span><span class="uf-mini-symbol">u.</span></span>
+        <span class="uf-slot" aria-hidden="true"></span>
+        <span class="uf-choice-label">布面精装</span>
+      </button>
+      <button type="button" class="uf-choice" data-material="pulp" aria-pressed="false">
+        <span class="uf-mini" data-skin="pulp" aria-hidden="true"><span class="uf-mini-title">UNFOLD<br>HERE</span><span class="uf-mini-symbol">日常集</span></span>
+        <span class="uf-slot" aria-hidden="true"></span>
+        <span class="uf-choice-label">口袋平装</span>
+      </button>
+      <div class="uf-shelf-board" aria-hidden="true"></div>
+    </div>
+    <div class="uf-book-shadow" aria-hidden="true"></div>
+    <div class="uf-anchor">
+      <div class="uf-flight" data-skin="magic">
+        <div class="uf-book">
+          <div class="uf-bottom-cover" aria-hidden="true"></div>
+          <div class="uf-paper-edge" aria-hidden="true"></div>
+          <div class="uf-right-page uf-paper" aria-label="当前文章">
+            <div class="uf-page-content" tabindex="0" role="region" aria-label="书页正文"><!-- UNFOLD_INITIAL_BODY --></div>
+            <span class="uf-page-number">01</span>
+          </div>
+          <div class="uf-leaf">
+            <div class="uf-cover-front">
+              <div class="uf-cover-frame" aria-hidden="true"></div>
+              <span class="uf-cover-kicker">NOTES · PHOTOGRAPHS · PROJECTS</span>
+              <span class="uf-cover-title">unfold.here</span>
+              <span class="uf-cover-emblem" aria-hidden="true">✦</span>
+              <span class="uf-cover-author">AUTHOR</span>
+            </div>
+            <div class="uf-cover-inside uf-paper">
+              <span class="uf-running-title">UNFOLD.HERE</span>
+              <span class="uf-contents-title">在这里，<br>慢慢展开。</span>
+              <nav class="uf-contents" aria-label="章节书签">
+                <button type="button" data-entry="0">技术笔记 <i></i></button>
+                <button type="button" data-entry="4">胶片与摄影 <i></i></button>
+                <button type="button" data-entry="5">正在做的项目 <i></i></button>
+              </nav>
+              <span class="uf-colophon">Author 的笔记与作品</span>
+              <span class="uf-page-number">目录</span>
+            </div>
+          </div>
+          <div class="uf-book-spine" aria-hidden="true"><span>unfold.here</span></div>
+          <div class="uf-bookmark" aria-hidden="true"></div>
+          <div class="uf-page-turns" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="uf-open-trigger">展开这本书</button>
+    <div class="uf-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <nav class="uf-navigation" aria-label="翻阅文章">
+    <button type="button" class="uf-prev">上一篇</button>
+    <label class="uf-jump-label" for="uf-destination">翻到
+      <select id="uf-destination" class="uf-destination" aria-label="选择文章">
+        <option value="contents">目录 / Contents</option>
+      </select>
+    </label>
+    <button type="button" class="uf-next">下一篇</button>
+  </nav>
+  <footer class="uf-footer">
+    <span class="uf-current">魔法旧书</span>
+    <span class="uf-status" role="status" aria-live="polite">封面 · 等待展开</span>
+  </footer>
+  <dialog class="uf-appearance-dialog uf-dialog" aria-labelledby="uf-appearance-title">
+    <header class="uf-dialog-heading"><h2 id="uf-appearance-title">挑一本喜欢的书</h2><button type="button" data-close-dialog>关闭</button></header>
+    <div class="uf-appearance-choices" role="group" aria-label="选择装帧">
+      <button type="button" data-pick-material="magic">魔法旧书</button>
+      <button type="button" data-pick-material="linen">布面精装</button>
+      <button type="button" data-pick-material="pulp">口袋平装</button>
+    </div>
+    <button type="button" class="uf-random-book">随机换一本</button>
+    <label class="uf-remember-label"><input type="checkbox" class="uf-remember">记住我的装帧偏好</label>
+    <label class="uf-preference-label">下次来访
+      <select class="uf-preference-mode"><option value="fixed">沿用我选的装帧</option><option value="random">每次随机一本</option></select>
+    </label>
+    <span class="uf-preference-status" role="status" aria-live="polite">当前选择仅用于本次浏览。</span>
+  </dialog>
+  <dialog class="uf-photo-dialog uf-dialog" aria-labelledby="uf-photo-title">
+    <header class="uf-dialog-heading"><h2 id="uf-photo-title">画幅预览</h2><button type="button" data-close-dialog>关闭</button></header>
+    <figure class="uf-photo-figure">
+      <div class="uf-photo-art" role="img" aria-label="摄影作品占位"><span></span></div>
+      <figcaption class="uf-photo-info"></figcaption>
+    </figure>
+    <nav class="uf-photo-navigation" aria-label="切换照片"><button type="button" class="uf-photo-prev">上一张</button><span class="uf-photo-counter"></span><button type="button" class="uf-photo-next">下一张</button></nav>
+  </dialog>
+  <dialog class="uf-project-dialog uf-dialog" aria-labelledby="uf-project-title">
+    <header class="uf-dialog-heading"><h2 id="uf-project-title">unfold.here</h2><button type="button" data-close-dialog>关闭</button></header>
+    <span class="uf-project-stage">设计与交互原型</span>
+    <p>一本收录技术笔记、摄影和项目的个人博客。打开、翻阅和换装帧，都由同一本书承载。</p>
+    <dl class="uf-project-facts"><div><dt>页面</dt><dd>Astro · Markdown</dd></div><div><dt>内容管理</dt><dd>Go · Git</dd></div><div><dt>图片存储</dt><dd>服务器本地目录</dd></div><div><dt>源码与演示</dt><dd>尚未公开</dd></div></dl>
+  </dialog>
+</div>
+<style>
+  #unfold-bookshelf {
+    --uf-scene: light-dark(#f2efe9, #181b1e);
+    --uf-ink: light-dark(#333b3f, #e2e4e1);
+    --uf-muted: light-dark(#727671, #a0a6a2);
+    --uf-line: light-dark(#d8d4cb, #414641);
+    --uf-wood: light-dark(#c8b59d, #504236);
+    --uf-wood-dark: light-dark(#ab9379, #302a25);
+    --uf-page-w: min(286px, calc((100cqw - 76px) / 2));
+    --uf-page-h: 330px;
+    --uf-book-top: 216px;
+    --uf-anchor-x: -50%;
+    --uf-shelf-top: 14px;
+    container-type: inline-size;
+    color: var(--uf-ink);
+    background: var(--uf-scene);
+    border-radius: 18px;
+    overflow: hidden;
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    position: relative;
+    isolation: isolate;
+    color-scheme: light dark;
+  }
+  #unfold-bookshelf * { box-sizing: border-box; }
+  #unfold-bookshelf .uf-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; padding: 22px 112px 0 26px; }
+  #unfold-bookshelf .uf-brand { font: 500 24px/1.2 Georgia, "Times New Roman", serif; letter-spacing: -.7px; }
+  #unfold-bookshelf .uf-label { color: var(--uf-muted); font-size: 12px; }
+  #unfold-bookshelf .uf-stage { height: 572px; position: relative; perspective: 1700px; overflow: hidden; }
+  #unfold-bookshelf .uf-halo { position: absolute; inset: 8px 3% 0; background: radial-gradient(ellipse at 50% 70%, light-dark(#e0d8c633,#b7a0730d), transparent 63%); pointer-events: none; }
+  #unfold-bookshelf .uf-shelf { position: absolute; z-index: 2; top: var(--uf-shelf-top); left: 50%; width: min(388px, calc(100% - 36px)); transform: translateX(-50%); height: 171px; display: flex; justify-content: space-evenly; gap: 12px; }
+  #unfold-bookshelf .uf-choice { position: relative; appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: var(--uf-muted); padding: 0 4px; flex: 0 0 90px; height: 171px; display: flex; align-items: center; flex-direction: column; font: inherit; cursor: pointer; border-radius: 4px; -webkit-tap-highlight-color: transparent; }
+  #unfold-bookshelf .uf-choice:focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 4px; }
+  #unfold-bookshelf .uf-choice-label { font-size: 12px; position: absolute; top: 147px; white-space: nowrap; }
+  #unfold-bookshelf .uf-choice[aria-pressed="true"] { color: var(--uf-ink); }
+  #unfold-bookshelf [data-skin="magic"] { --uf-cover: #233b37; --uf-cover-deep: #122b28; --uf-foil: #cfb57b; --uf-paper: #e9dfc5; --uf-paper-ink: #394039; --uf-paper-edge: #b5a47d; --uf-ribbon: #8f5646; }
+  #unfold-bookshelf [data-skin="linen"] { --uf-cover: #455567; --uf-cover-deep: #28394b; --uf-foil: #dad6c6; --uf-paper: #f2efdf; --uf-paper-ink: #384349; --uf-paper-edge: #c6c2ac; --uf-ribbon: #a19a76; }
+  #unfold-bookshelf [data-skin="pulp"] { --uf-cover: #a95036; --uf-cover-deep: #783a29; --uf-foil: #f2dfb6; --uf-paper: #d5c9a5; --uf-paper-ink: #423f33; --uf-paper-edge: #a99b74; --uf-ribbon: #766c54; }
+  #unfold-bookshelf .uf-mini { position: relative; display: flex; align-items: center; flex-direction: column; justify-content: space-around; width: 72px; height: 124px; margin-top: 4px; padding: 12px 7px; border-radius: 2px 4px 4px 2px; background: linear-gradient(90deg, var(--uf-cover-deep), transparent 15%, #ffffff08 17%, transparent 22%), var(--uf-cover); box-shadow: inset -2px 0 #00000028, 5px 6px 7px #00000018; color: var(--uf-foil); transform: perspective(450px) rotateY(-16deg) rotateZ(-2deg); transition: opacity 150ms, filter 150ms; }
+  #unfold-bookshelf .uf-mini::before { content: ""; position: absolute; inset: 7px; border: 1px solid currentColor; opacity: .5; }
+  #unfold-bookshelf .uf-mini-title { font: 500 15px/1.12 Georgia, serif; text-align: center; }
+  #unfold-bookshelf .uf-mini-symbol { font: 12px/1 Georgia, serif; }
+  #unfold-bookshelf .uf-choice[aria-pressed="true"] .uf-mini { opacity: 0; }
+  #unfold-bookshelf .uf-slot { position: absolute; top: 17px; left: 13px; width: 64px; height: 103px; border-left: 1px solid var(--uf-line); border-right: 1px solid var(--uf-line); opacity: 0; }
+  #unfold-bookshelf .uf-choice[aria-pressed="true"] .uf-slot { opacity: .75; }
+  #unfold-bookshelf .uf-shelf-board { position: absolute; z-index: -1; left: -10px; right: -10px; top: 131px; height: 9px; background: linear-gradient(var(--uf-wood), var(--uf-wood-dark)); border-radius: 1px; box-shadow: 0 7px 11px #00000015; }
+  #unfold-bookshelf .uf-anchor { position: absolute; z-index: 5; left: 50%; top: var(--uf-book-top); width: calc(var(--uf-page-w) * 2); height: var(--uf-page-h); transform: translateX(var(--uf-anchor-x)); perspective: 1400px; }
+  #unfold-bookshelf .uf-flight { width: 100%; height: 100%; transform-origin: 75% 50%; transform-style: preserve-3d; }
+  #unfold-bookshelf .uf-book { position: relative; width: 100%; height: 100%; transform: rotateX(9deg); transform-style: preserve-3d; }
+  #unfold-bookshelf .uf-bottom-cover { position: absolute; left: calc(50% - 5px); top: -5px; width: calc(50% + 12px); height: calc(100% + 17px); background: var(--uf-cover); border-radius: 2px 5px 5px 2px; box-shadow: 5px 12px 20px #00000026; transform: translateZ(-9px); }
+  #unfold-bookshelf .uf-paper-edge { position: absolute; top: 8px; left: 50%; width: calc(50% + 5px); height: calc(100% + 1px); background: repeating-linear-gradient(0deg,var(--uf-paper-edge) 0,var(--uf-paper-edge) 1px,var(--uf-paper) 1px,var(--uf-paper) 3px); border-radius: 0 3px 3px 0; transform: translateZ(-4px); }
+  #unfold-bookshelf .uf-paper { color: var(--uf-paper-ink); background-color: var(--uf-paper); background-image: none, linear-gradient(100deg, #ffffff0b, #00000004); background-size: 5px 7px, 100% 100%; }
+  #unfold-bookshelf .uf-right-page { position: absolute; inset: 0 0 0 50%; padding: 22px 27px 27px 29px; border-radius: 0 3px 3px 0; background-image: linear-gradient(90deg, #00000028 0, #00000009 5%, transparent 14%), none; background-size: 100% 100%, 5px 7px; }
+  #unfold-bookshelf .uf-running-title { font-size: 10px; letter-spacing: 1.2px; opacity: .72; display: block; }
+  #unfold-bookshelf .uf-right-page h2 { margin: 16px 0 13px; font: 500 25px/1.13 Georgia, "Songti SC", SimSun, serif; letter-spacing: -.5px; }
+  #unfold-bookshelf .uf-section { display: block; font-size: 13px; font-weight: 500; margin-bottom: 11px; }
+  #unfold-bookshelf .uf-right-page p { font-size: 12px; line-height: 1.9; margin: 0 0 13px; }
+  #unfold-bookshelf .uf-code { background: #4448380d; padding: 9px 11px; border-left: 2px solid #6e79525c; margin-bottom: 13px; }
+  #unfold-bookshelf .uf-code span { display: block; font: 11px/1.7 "SFMono-Regular", Consolas, monospace; white-space: nowrap; }
+  #unfold-bookshelf .uf-reading-note { opacity: .75; }
+  #unfold-bookshelf .uf-page-number { position: absolute; bottom: 11px; right: 20px; font: 11px/1 Georgia, serif; opacity: .65; }
+  #unfold-bookshelf .uf-leaf { position: absolute; left: 50%; top: -3px; width: 50%; height: calc(100% + 4px); transform-origin: left center; transform: rotateY(-179.7deg); transform-style: preserve-3d; z-index: 3; }
+  #unfold-bookshelf .uf-cover-front, #unfold-bookshelf .uf-cover-inside { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  #unfold-bookshelf .uf-cover-front { color: var(--uf-foil); background: linear-gradient(90deg,var(--uf-cover-deep), transparent 12%, #ffffff0b 14%, transparent 17%), radial-gradient(ellipse at 20% 10%,#ffffff0a,transparent 65%), var(--uf-cover); border-radius: 1px 5px 5px 1px; box-shadow: 2px 2px 3px #00000030, inset 0 0 0 1px #00000030; display: flex; align-items: center; flex-direction: column; padding: 30px 13px; transform: translateZ(2px); }
+  #unfold-bookshelf .uf-cover-frame { position: absolute; inset: 14px; border: 1px solid var(--uf-foil); opacity: .65; }
+  #unfold-bookshelf .uf-cover-frame::before { content: ""; position: absolute; inset: 5px; border: 1px solid currentColor; opacity: .4; }
+  #unfold-bookshelf .uf-cover-kicker { font-size: 8px; letter-spacing: 1px; text-align: center; }
+  #unfold-bookshelf .uf-cover-title { font: 500 29px/1.3 Georgia, serif; margin-top: 49px; letter-spacing: -1px; text-shadow: 0 1px 0 #ffffff19, 0 -1px 0 #00000070; }
+  #unfold-bookshelf .uf-cover-emblem { font: 43px/1 Georgia, serif; margin-top: 28px; }
+  #unfold-bookshelf .uf-cover-author { font-size: 10px; letter-spacing: 3px; margin-top: auto; }
+  #unfold-bookshelf .uf-cover-inside { transform: rotateY(180deg); padding: 26px 28px 25px; border-radius: 4px 0 0 4px; box-shadow: -5px 7px 0 var(--uf-paper-edge), -9px 10px 0 var(--uf-cover); background-image: linear-gradient(270deg,#00000025, #00000008 6%,transparent 16%),none; background-size: 100% 100%, 5px 7px; }
+  #unfold-bookshelf .uf-contents-title { display: block; font: 500 27px/1.6 Georgia, "Songti SC", SimSun, serif; margin-top: 30px; letter-spacing: 1px; }
+  #unfold-bookshelf .uf-contents { margin-top: 25px; display: grid; gap: 12px; font-size: 12px; }
+  #unfold-bookshelf .uf-contents span { display: flex; justify-content: space-between; gap: 10px; }
+  #unfold-bookshelf .uf-contents i { font: 11px/1.5 Georgia, serif; opacity: .65; }
+  #unfold-bookshelf .uf-colophon { position: absolute; bottom: 35px; font-size: 10px; opacity: .65; }
+  #unfold-bookshelf .uf-book-spine { position: absolute; top: -2px; left: calc(50% - 11px); width: 14px; height: calc(100% + 8px); background: linear-gradient(90deg,var(--uf-cover-deep),var(--uf-cover)); transform: translateZ(-2px); border-radius: 3px 0 0 3px; color: var(--uf-foil); opacity: 0; }
+  #unfold-bookshelf .uf-book-spine span { position: absolute; top: 33%; left: 1px; writing-mode: vertical-rl; font: 11px/1 Georgia,serif; }
+  #unfold-bookshelf .uf-bookmark { position: absolute; top: calc(100% - 1px); left: 60%; width: 13px; height: 24px; background: var(--uf-ribbon); clip-path: polygon(0 0,100% 0,100% 100%,50% 77%,0 100%); transform: translateZ(-2px); }
+  #unfold-bookshelf .uf-book-shadow { position: absolute; top: 535px; left: 50%; width: min(560px,85%); height: 18px; transform: translateX(-50%); background: radial-gradient(ellipse,#00000022,transparent 70%); filter: blur(5px); }
+  #unfold-bookshelf .uf-footer { min-height: 48px; padding: 8px 25px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; }
+  #unfold-bookshelf .uf-current { font-size: 12px; }
+  #unfold-bookshelf .uf-status { color: var(--uf-muted); font-size: 12px; }
+  #unfold-bookshelf .uf-sparks { position: absolute; pointer-events: none; inset: 0; z-index: 8; opacity: 0; }
+  #unfold-bookshelf .uf-sparks i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #d0b47b; box-shadow: 0 0 6px #d0b47b70; left: 45%; top: 53%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(2) { left: 53%; top: 42%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(3) { left: 61%; top: 35%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(4) { left: 44%; top: 28%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(5) { left: 55%; top: 61%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(6) { left: 48%; top: 21%; }
+
+  #unfold-bookshelf [data-skin="linen"] .uf-cover-emblem { font-size: 34px; }
+  #unfold-bookshelf [data-skin="linen"] .uf-cover-frame { border-width: 0; border-bottom-width: 1px; top: 58%; bottom: 25%; left: 25%; right: 25%; }
+  #unfold-bookshelf [data-skin="linen"] .uf-cover-frame::before { border: 0; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-front, #unfold-bookshelf .uf-mini[data-skin="pulp"] { background-image: linear-gradient(114deg,transparent 72%,#f6dfaf32 72.5%,transparent 73%),linear-gradient(90deg,#f3e0ba30 0 4%,transparent 5% 91%,#f3e0ba19 98%); }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-front { border-radius: 1px; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-title { font-family: ui-sans-serif,system-ui,sans-serif; font-weight: 500; text-transform: uppercase; font-size: 28px; letter-spacing: -1.3px; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-frame { inset: 21px 15px; border-width: 2px 0; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-frame::before { border: 0; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-paper { background-size: 3px 4px,100% 100%; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-bookmark { display: none; }
+  @container (max-width: 570px) {
+    #unfold-bookshelf .uf-stage { --uf-page-w: min(340px, calc(100cqw - 50px)); --uf-page-h: 350px; --uf-anchor-x: -75%; --uf-book-top: 205px; height: 585px; }
+    #unfold-bookshelf .uf-right-page { padding: 25px 27px 28px 30px; }
+    #unfold-bookshelf .uf-right-page h2 { font-size: 29px; }
+    #unfold-bookshelf .uf-right-page p { font-size: 13px; }
+    #unfold-bookshelf .uf-right-page .uf-code span { font-size: 12px; }
+    #unfold-bookshelf .uf-running-title { font-size: 11px; }
+    #unfold-bookshelf .uf-section { font-size: 14px; }
+    #unfold-bookshelf .uf-book-shadow { top: 548px; }
+    #unfold-bookshelf .uf-header { padding-left: 22px; gap: 9px; }
+    #unfold-bookshelf .uf-brand { font-size: 23px; }
+  }
+  @container (max-width: 355px) {
+    #unfold-bookshelf .uf-stage { --uf-page-w: calc(100cqw - 38px); --uf-page-h: 365px; height: 596px; }
+    #unfold-bookshelf .uf-right-page { padding: 22px 21px 28px 24px; }
+    #unfold-bookshelf .uf-right-page h2 { font-size: 27px; }
+    #unfold-bookshelf .uf-shelf { gap: 2px; width: calc(100% - 26px); }
+    #unfold-bookshelf .uf-choice { flex-basis: 82px; }
+    #unfold-bookshelf .uf-book-shadow { top: 565px; }
+    #unfold-bookshelf .uf-footer { padding-left: 20px; padding-right: 20px; }
+  }
+  #unfold-bookshelf .uf-stage { --uf-page-h: 400px; height: 650px; }
+  #unfold-bookshelf .uf-right-page { padding: 24px 25px 32px 29px; }
+  #unfold-bookshelf .uf-page-content { position: relative; }
+  #unfold-bookshelf .uf-right-page h2 { margin: 13px 0 13px; font-size: 28px; line-height: 1.17; }
+  #unfold-bookshelf .uf-right-page p { font-size: 14px; line-height: 1.8; margin-bottom: 14px; }
+  #unfold-bookshelf .uf-section { font-size: 14px; margin-bottom: 12px; }
+  #unfold-bookshelf .uf-running-title { font-size: 11px; line-height: 1.5; }
+  #unfold-bookshelf .uf-code { margin-bottom: 0; padding: 9px 10px; }
+  #unfold-bookshelf .uf-code span { font-size: 12px; line-height: 1.7; white-space: normal; overflow-wrap: anywhere; }
+  #unfold-bookshelf .uf-contents { margin-top: 30px; gap: 7px; }
+  #unfold-bookshelf .uf-contents button { appearance: none; border: none; border-bottom: 1px solid #4c51451a; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: 10px 0; min-height: 42px; display: flex; justify-content: space-between; gap: 12px; cursor: pointer; }
+  #unfold-bookshelf .uf-contents button:hover { color: var(--uf-cover-deep); }
+  #unfold-bookshelf .uf-contents button:focus-visible { outline: 2px solid var(--uf-cover); outline-offset: 3px; }
+  #unfold-bookshelf .uf-colophon { font-size: 11px; }
+  #unfold-bookshelf .uf-book-shadow { top: 615px; }
+  #unfold-bookshelf .uf-cover-kicker { font-size: 9px; margin-top: 8px; }
+  #unfold-bookshelf .uf-cover-title { margin-top: 65px; }
+  #unfold-bookshelf .uf-cover-emblem { margin-top: 36px; }
+  #unfold-bookshelf .uf-cover-author { margin-bottom: 26px; }
+  #unfold-bookshelf .uf-cover-front { pointer-events: none; }
+  #unfold-bookshelf .uf-open-trigger { position: absolute; top: calc(var(--uf-book-top) + var(--uf-page-h) - 86px); left: 50%; transform: translateX(-50%); z-index: 15; appearance: none; border: 1px solid #cfb57b7a; background: #172d28; color: #ead7ad; padding: 10px 18px; border-radius: 3px; font: 14px/1.5 Georgia,"Songti SC",serif; letter-spacing: 2px; cursor: pointer; box-shadow: 0 2px 8px #00000025; min-height: 44px; }
+  #unfold-bookshelf .uf-open-trigger:hover { background: #234138; }
+  #unfold-bookshelf .uf-open-trigger:focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 4px; }
+  #unfold-bookshelf:not([data-mode="cover"]) .uf-open-trigger { display: none; }
+  #unfold-bookshelf[data-mode="cover"] .uf-anchor { transform: translateX(-75%); }
+  #unfold-bookshelf[data-mode="cover"] .uf-leaf { transform: rotateY(0deg); }
+  #unfold-bookshelf[data-mode="cover"] .uf-book-spine { opacity: 1; }
+  #unfold-bookshelf[data-mode="cover"] .uf-book-shadow { opacity: .45; }
+  #unfold-bookshelf .uf-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 0 25px 16px; }
+  #unfold-bookshelf .uf-navigation button, #unfold-bookshelf .uf-destination { appearance: none; border: 1px solid var(--uf-line); background-color: var(--uf-scene); color: var(--uf-ink); border-radius: 4px; font-family: inherit; font-size: 13px; line-height: 1.4; min-height: 44px; }
+  #unfold-bookshelf .uf-navigation button { font: inherit; font-size: 13px; padding: 9px 13px; cursor: pointer; }
+  #unfold-bookshelf .uf-navigation button:disabled { opacity: .4; cursor: default; }
+  #unfold-bookshelf .uf-navigation button:hover:not(:disabled) { background: light-dark(#e7e2d7,#252b2b); }
+  #unfold-bookshelf .uf-navigation :focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 3px; }
+  #unfold-bookshelf .uf-jump-label { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 120px; font-size: 12px; color: var(--uf-muted); }
+  #unfold-bookshelf .uf-destination { font: inherit; font-size: 13px; width: 100%; min-width: 0; padding: 10px 28px 10px 11px; cursor: pointer; background-image: linear-gradient(45deg,transparent 50%,var(--uf-muted) 50%),linear-gradient(135deg,var(--uf-muted) 50%,transparent 50%); background-position: calc(100% - 14px) 18px,calc(100% - 10px) 18px; background-size: 4px 4px; background-repeat: no-repeat; }
+  #unfold-bookshelf .uf-footer { padding-top: 0; }
+  #unfold-bookshelf .uf-page-turns { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; z-index: 9; }
+  #unfold-bookshelf .uf-turn-sheet { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; will-change: transform; }
+  #unfold-bookshelf .uf-turn-front, #unfold-bookshelf .uf-turn-back { position: absolute; inset: 0; padding: 24px 25px 32px 29px; border-radius: 0 3px 3px 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; box-shadow: 4px 2px 14px #0000001c; }
+  #unfold-bookshelf .uf-turn-front { background-image: linear-gradient(90deg,#00000018,transparent 17%),none; background-size: 100% 100%,5px 7px; }
+  #unfold-bookshelf .uf-turn-back { transform: rotateY(180deg); background-image: linear-gradient(270deg,#00000025,transparent 18%); }
+  #unfold-bookshelf .uf-turn-front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,transparent,#47371517); opacity: var(--uf-turn-shade,0); pointer-events: none; }
+  #unfold-bookshelf .uf-turn-front h2 { margin: 13px 0; font: 500 28px/1.17 Georgia,"Songti SC",SimSun,serif; letter-spacing: -.5px; }
+  #unfold-bookshelf .uf-turn-front p { font-size: 14px; line-height: 1.8; margin: 0 0 14px; }
+  #unfold-bookshelf .uf-ghost-lines { margin-top: 35px; }
+  #unfold-bookshelf .uf-ghost-lines i { display: block; width: 90%; height: 4px; background: #4c514520; margin-bottom: 15px; }
+  #unfold-bookshelf .uf-ghost-lines i:nth-child(3n) { width: 64%; }
+  #unfold-bookshelf .uf-ghost-lines::before { content: "unfold.here"; font: 20px/1.5 Georgia,serif; opacity: .45; display: block; margin-bottom: 30px; }
+  #unfold-bookshelf .uf-photo-placeholders { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 17px; }
+  #unfold-bookshelf .uf-photo-placeholders span { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #eee6cb; background: linear-gradient(145deg,#5b6d63,#adb09b 50%,#565e4a); }
+  #unfold-bookshelf .uf-photo-placeholders span:last-child { background: linear-gradient(35deg,#777866,#c6b28b 50%,#656e68); }
+  #unfold-bookshelf .uf-photo-caption { font-size: 11px !important; margin-top: 9px !important; opacity: .65; }
+  #unfold-bookshelf[data-single="true"] .uf-stage { --uf-page-w: min(340px,calc(100cqw - 50px)); --uf-page-h: 420px; --uf-anchor-x: -75%; --uf-book-top: 205px; height: 670px; }
+  #unfold-bookshelf[data-single="true"] .uf-book-shadow { top: 630px; }
+  @container (max-width: 570px) {
+    #unfold-bookshelf .uf-stage { --uf-page-h: 420px; height: 670px; }
+    #unfold-bookshelf .uf-book-shadow { top: 630px; }
+    #unfold-bookshelf .uf-right-page p, #unfold-bookshelf .uf-turn-front p { font-size: 16px; line-height: 1.75; }
+    #unfold-bookshelf .uf-right-page h2, #unfold-bookshelf .uf-turn-front h2 { font-size: 28px; }
+    #unfold-bookshelf .uf-navigation { padding-left: 20px; padding-right: 20px; gap: 7px; }
+    #unfold-bookshelf .uf-jump-label { gap: 0; font-size: 0; }
+    #unfold-bookshelf .uf-destination { font-size: 13px; }
+    #unfold-bookshelf .uf-navigation button { padding: 9px 11px; }
+  }
+  @container (max-width: 355px) {
+    #unfold-bookshelf .uf-stage { --uf-page-h: 440px; height: 690px; }
+    #unfold-bookshelf .uf-book-shadow { top: 650px; }
+    #unfold-bookshelf .uf-right-page, #unfold-bookshelf .uf-turn-front { padding: 22px 21px 32px 24px; }
+    #unfold-bookshelf .uf-destination { font-size: 12px; padding-left: 8px; }
+    #unfold-bookshelf .uf-navigation button { padding: 9px 8px; }
+  }
+  #unfold-bookshelf .uf-chapters { display: flex; flex-wrap: wrap; gap: 3px; padding: 10px 22px 0; align-items: center; }
+  #unfold-bookshelf .uf-chapters button { appearance: none; border: 0; border-bottom: 1px solid transparent; background: transparent; color: var(--uf-muted); font-family: inherit; font-size: 13px; line-height: 1.5; min-height: 44px; padding: 10px 12px; cursor: pointer; }
+  #unfold-bookshelf .uf-chapters button[aria-current="page"], #unfold-bookshelf .uf-chapters button[aria-pressed="true"] { color: var(--uf-ink); border-bottom-color: var(--uf-ink); }
+  #unfold-bookshelf .uf-chapters .uf-appearance-trigger { margin-left: auto; }
+  #unfold-bookshelf .uf-chapters button:hover { color: var(--uf-ink); }
+  #unfold-bookshelf .uf-chapters button:focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 2px; }
+  #unfold-bookshelf .uf-index-list { display: grid; gap: 0; }
+  #unfold-bookshelf .uf-index-list button { appearance: none; display: flex; align-items: center; gap: 11px; min-height: 44px; width: 100%; padding: 7px 0; border: 0; border-bottom: 1px solid #4b51421c; background: transparent; color: inherit; font-family: inherit; font-size: 13px; line-height: 1.4; text-align: left; cursor: pointer; }
+  #unfold-bookshelf .uf-index-list button i { font: 11px/1.4 Georgia,serif; opacity: .65; flex: 0 0 16px; }
+  #unfold-bookshelf .uf-index-list button:hover { color: var(--uf-cover-deep); }
+  #unfold-bookshelf .uf-index-list button:focus-visible { outline: 2px solid var(--uf-cover); outline-offset: 3px; }
+  #unfold-bookshelf .uf-photo-placeholders { align-items: center; }
+  #unfold-bookshelf .uf-photo-placeholders button { appearance: none; border: 0; border-radius: 1px; padding: 0; width: 100%; height: 136px; background: transparent; color: var(--uf-paper-ink); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #unfold-bookshelf .uf-photo-placeholder { width: 100%; aspect-ratio: 1; height: auto; display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg,#5b6d63,#adb09b 50%,#565e4a); color: #eee6cb; font-size: 11px; }
+  #unfold-bookshelf .uf-photo-placeholders button:last-child .uf-photo-placeholder { width: 72%; aspect-ratio: 2/3; background: linear-gradient(35deg,#777866,#c6b28b 50%,#656e68); }
+  #unfold-bookshelf .uf-photo-placeholders button:first-child .uf-photo-placeholder { background: linear-gradient(145deg,#5b6d63,#adb09b 50%,#565e4a); }
+  #unfold-bookshelf .uf-photo-placeholders button:focus-visible { outline: 2px solid var(--uf-cover); outline-offset: 3px; }
+  #unfold-bookshelf .uf-project-summary { display: grid; gap: 8px; margin: 17px 0 18px; font-size: 13px; }
+  #unfold-bookshelf .uf-project-summary div { display: grid; grid-template-columns: 48px minmax(0,1fr); gap: 9px; }
+  #unfold-bookshelf .uf-project-summary dt { opacity: .6; }
+  #unfold-bookshelf .uf-project-summary dd { margin: 0; overflow-wrap: anywhere; }
+  #unfold-bookshelf .uf-project-button { appearance: none; border: 1px solid #4b514244; border-radius: 3px; background: transparent; color: inherit; padding: 9px 13px; min-height: 44px; font: inherit; cursor: pointer; }
+  #unfold-bookshelf .uf-project-button:focus-visible { outline: 2px solid var(--uf-cover); outline-offset: 3px; }
+  #unfold-bookshelf .uf-dialog { width: min(480px,calc(100% - 32px)); max-height: calc(100% - 32px); padding: 22px; border: 1px solid var(--uf-line); border-radius: 12px; margin: auto; background: var(--uf-scene); color: var(--uf-ink); font: 14px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; box-shadow: 0 24px 90px #0000003d; }
+  #unfold-bookshelf .uf-dialog::backdrop { background: #10151399; backdrop-filter: blur(3px); }
+  #unfold-bookshelf .uf-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 19px; }
+  #unfold-bookshelf .uf-dialog-heading h2 { margin: 0; font: 500 24px/1.3 Georgia,"Songti SC",SimSun,serif; }
+  #unfold-bookshelf .uf-dialog button, #unfold-bookshelf .uf-dialog select { appearance: none; background: var(--uf-scene); color: var(--uf-ink); border: 1px solid var(--uf-line); border-radius: 4px; min-height: 44px; padding: 9px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  #unfold-bookshelf .uf-dialog button:hover { background: light-dark(#e7e2d7,#252b2b); }
+  #unfold-bookshelf .uf-dialog button[aria-pressed="true"] { background: var(--uf-ink); color: var(--uf-scene); border-color: var(--uf-ink); }
+  #unfold-bookshelf .uf-dialog :focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 3px; }
+  #unfold-bookshelf .uf-appearance-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  #unfold-bookshelf .uf-random-book { margin-bottom: 20px; }
+  #unfold-bookshelf .uf-remember-label { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+  #unfold-bookshelf .uf-remember-label input { width: 18px; height: 18px; margin: 0; accent-color: var(--uf-ink); }
+  #unfold-bookshelf .uf-preference-label { display: grid; gap: 7px; margin-top: 8px; }
+  #unfold-bookshelf .uf-dialog select { width: 100%; padding-right: 30px; background-image: linear-gradient(45deg,transparent 50%,var(--uf-muted) 50%),linear-gradient(135deg,var(--uf-muted) 50%,transparent 50%); background-position: calc(100% - 15px) 20px,calc(100% - 11px) 20px; background-size: 4px 4px; background-repeat: no-repeat; }
+  #unfold-bookshelf .uf-dialog select:disabled { opacity: .5; cursor: default; }
+  #unfold-bookshelf .uf-preference-status { display: block; margin-top: 14px; color: var(--uf-muted); font-size: 12px; }
+  #unfold-bookshelf .uf-photo-dialog { width: min(560px,calc(100% - 32px)); }
+  #unfold-bookshelf .uf-photo-figure { margin: 0; }
+  #unfold-bookshelf .uf-photo-art { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: var(--uf-photo-ratio,1); background: linear-gradient(145deg,#5b6d63,#adb09b 50%,#565e4a); color: #f2eddf; }
+  #unfold-bookshelf .uf-photo-art span { font: 24px/1.5 Georgia,serif; letter-spacing: 2px; }
+  #unfold-bookshelf .uf-photo-art[data-photo="1"] { background: linear-gradient(35deg,#777866,#c6b28b 50%,#656e68); }
+  #unfold-bookshelf .uf-photo-info { margin-top: 14px; color: var(--uf-muted); font-size: 13px; text-align: center; }
+  #unfold-bookshelf .uf-photo-navigation { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; }
+  #unfold-bookshelf .uf-photo-counter { font-size: 13px; color: var(--uf-muted); }
+  #unfold-bookshelf .uf-project-stage { display: block; color: var(--uf-muted); font-size: 12px; margin-bottom: 12px; }
+  #unfold-bookshelf .uf-project-dialog p { margin: 0 0 18px; }
+  #unfold-bookshelf .uf-project-facts { margin: 0; display: grid; gap: 12px; }
+  #unfold-bookshelf .uf-project-facts div { display: grid; grid-template-columns: 100px minmax(0,1fr); gap: 15px; }
+  #unfold-bookshelf .uf-project-facts dt { color: var(--uf-muted); }
+  #unfold-bookshelf .uf-project-facts dd { margin: 0; }
+  @container (max-width: 355px) {
+    #unfold-bookshelf .uf-chapters { padding-left: 15px; padding-right: 15px; gap: 0; }
+    #unfold-bookshelf .uf-chapters button { padding-left: 10px; padding-right: 10px; }
+    #unfold-bookshelf .uf-index-list button { font-size: 13px; min-height: 44px; }
+    #unfold-bookshelf .uf-dialog { padding: 18px; }
+    #unfold-bookshelf .uf-dialog-heading h2 { font-size: 21px; }
+  }
+
+  #unfold-bookshelf .uf-read-full { display:inline-block;padding:10px 13px;margin-top:10px;color:var(--uf-paper-ink);border:1px solid #4b514244;border-radius:3px;text-decoration:none;font-size:14px;min-height:44px; }
+
+
+  #unfold-bookshelf .uf-index-list { max-height:270px;overflow-y:auto; }
+  #unfold-bookshelf button:disabled { opacity:.35;cursor:default; }
+/* UNFOLD_READER_CSS */
+</style>
+<!-- UNFOLD_READER_SCRIPT -->
+
+<noscript><style>
+#unfold-bookshelf .uf-stage{height:auto;padding:24px}#unfold-bookshelf .uf-anchor{position:static;width:100%;height:auto;transform:none}
+#unfold-bookshelf .uf-flight,#unfold-bookshelf .uf-book{transform:none;height:auto}#unfold-bookshelf .uf-right-page{position:static;padding:24px}
+#unfold-bookshelf .uf-page-content{height:auto;overflow:visible}#unfold-bookshelf .uf-shelf,#unfold-bookshelf .uf-leaf,#unfold-bookshelf .uf-navigation,#unfold-bookshelf .uf-open-trigger,#unfold-bookshelf .uf-chapters,#unfold-bookshelf .uf-book-shadow{display:none}
+</style></noscript>

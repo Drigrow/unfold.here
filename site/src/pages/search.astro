@@ -1,0 +1,11 @@
+---
+import Layout from '../layouts/Layout.astro';
+import {base,t} from '../lib/content';
+---
+<Layout title={t('搜索','Search')}><div class="reading"><h1 class="page-title">{t('搜索','Search')}</h1><label for="query" class="meta">{t('搜索标题、摘要、标签和正文','Search titles, summaries, tags and full text')}</label><input id="query" class="search-input" type="search" placeholder={t('输入关键词','Enter keywords')} data-index={`${base}/search.json`} autocomplete="off"/><p id="status" class="search-status" role="status" aria-live="polite">{t('输入关键词后显示结果。','Type to search.')}</p><div id="results"></div><noscript>{t('搜索需要 JavaScript，也可通过项目浏览文章。','Search requires JavaScript. You can also browse writing by project.')}</noscript></div></Layout>
+<script>
+const input=document.querySelector<HTMLInputElement>('#query')!,status=document.querySelector('#status')!,results=document.querySelector('#results')!,en=document.documentElement.lang==='en';
+let index:Promise<Array<{title:string,summary:string,tags:string[],url:string,body:string}>>|undefined,sequence=0;
+input.addEventListener('input',async()=>{const run=++sequence,q=input.value.trim().toLocaleLowerCase();results.replaceChildren();if(!q){status.textContent=en?'Type to search.':'输入关键词后显示结果。';return}
+try{status.textContent=en?'Searching…':'正在搜索…';index??=fetch(input.dataset.index!).then(r=>{if(!r.ok)throw Error();return r.json()});const all=await index;if(run!==sequence)return;const matches=all.filter(e=>q.split(/\s+/).every(w=>`${e.title} ${e.summary} ${e.tags.join(' ')} ${e.body}`.toLocaleLowerCase().includes(w)));status.textContent=en?`${matches.length} results`:`找到 ${matches.length} 篇内容`;for(const e of matches){const article=document.createElement('article');article.className='entry';article.style.display='block';const h=document.createElement('h2'),a=document.createElement('a');a.href=e.url;a.textContent=e.title;h.append(a);const p=document.createElement('p');p.textContent=e.summary||e.body.slice(0,140);article.append(h,p);results.append(article)}}catch{if(run===sequence){index=undefined;status.textContent=en?'Search could not load. Type again to retry.':'搜索加载失败，请重新输入重试。'}}});
+</script>

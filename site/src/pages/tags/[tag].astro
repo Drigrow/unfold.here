@@ -1,0 +1,8 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import EntryList from '../../components/EntryList.astro';
+import {entries,t,tagName} from '../../lib/content';
+export async function getStaticPaths(){return [...new Set((await entries()).flatMap(e=>e.data.tags))].map(tag=>({params:{tag},props:{tag}}))}
+const {tag}=Astro.props,all=(await entries()).filter(e=>e.data.tags.includes(tag)),label=tagName(all[0],tag);
+---
+<Layout title={label}><h1 class="page-title">#{label}</h1><p class="page-description">{all.length} {t('篇内容','entries')}</p><EntryList items={all}/></Layout>

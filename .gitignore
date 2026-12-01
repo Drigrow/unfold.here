@@ -1,0 +1,15 @@
+data/
+.env
+site/node_modules/
+site/dist/
+site/.astro/
+bin/
+*.zip
+site/dist-preview/
+site/dist-preview-v2/
+.runtime/
+preview-server*.log
+site/.integration-*/
+scripts/__pycache__/
+preview/
+artifacts/

@@ -1,0 +1,836 @@
+<div id="unfold-bookshelf" data-mode="cover" aria-label="unfold.here 魔法书阅读原型">
+  <header class="uf-header">
+    <span class="uf-brand">unfold.here</span>
+    <span class="uf-label">一本持续展开的书</span>
+  </header>
+  <nav class="uf-chapters" aria-label="全站章节">
+    <button type="button" data-view="contents" aria-pressed="true">目录</button>
+    <button type="button" data-entry="0">技术</button>
+    <button type="button" data-entry="4">摄影</button>
+    <button type="button" data-entry="5">项目</button>
+    <button type="button" class="uf-appearance-trigger">装帧</button>
+  </nav>
+  <div class="uf-stage">
+    <div class="uf-halo" aria-hidden="true"></div>
+    <div class="uf-shelf" role="group" aria-label="选择另一本书">
+      <button type="button" class="uf-choice" data-material="magic" aria-pressed="true">
+        <span class="uf-mini" data-skin="magic" aria-hidden="true"><span class="uf-mini-title">unfold<br>.here</span><span class="uf-mini-symbol">✦</span></span>
+        <span class="uf-slot" aria-hidden="true"></span>
+        <span class="uf-choice-label">魔法旧书</span>
+      </button>
+      <button type="button" class="uf-choice" data-material="linen" aria-pressed="false">
+        <span class="uf-mini" data-skin="linen" aria-hidden="true"><span class="uf-mini-title">unfold<br>.here</span><span class="uf-mini-symbol">u.</span></span>
+        <span class="uf-slot" aria-hidden="true"></span>
+        <span class="uf-choice-label">布面精装</span>
+      </button>
+      <button type="button" class="uf-choice" data-material="pulp" aria-pressed="false">
+        <span class="uf-mini" data-skin="pulp" aria-hidden="true"><span class="uf-mini-title">UNFOLD<br>HERE</span><span class="uf-mini-symbol">日常集</span></span>
+        <span class="uf-slot" aria-hidden="true"></span>
+        <span class="uf-choice-label">口袋平装</span>
+      </button>
+      <div class="uf-shelf-board" aria-hidden="true"></div>
+    </div>
+    <div class="uf-book-shadow" aria-hidden="true"></div>
+    <div class="uf-anchor">
+      <div class="uf-flight" data-skin="magic">
+        <div class="uf-book">
+          <div class="uf-bottom-cover" aria-hidden="true"></div>
+          <div class="uf-paper-edge" aria-hidden="true"></div>
+          <div class="uf-right-page uf-paper" aria-label="当前文章">
+            <div class="uf-page-content">
+            <span class="uf-running-title">技术笔记 / NETWORKS</span>
+            <h2>Xiaomi Mi Router<br>3G V1</h2>
+            <span class="uf-section">双 WAN 自动切换</span>
+            <p>校园网作为默认出口。接上手机，切换到 USB 共享；拔走手机，连接回到校园网。</p>
+            <div class="uf-code"><span>wan → campus</span><span>wan2 → usb tethering</span></div>
+            </div>
+            <span class="uf-page-number">01</span>
+          </div>
+          <div class="uf-leaf">
+            <div class="uf-cover-front">
+              <div class="uf-cover-frame" aria-hidden="true"></div>
+              <span class="uf-cover-kicker">NOTES · PHOTOGRAPHS · PROJECTS</span>
+              <span class="uf-cover-title">unfold.here</span>
+              <span class="uf-cover-emblem" aria-hidden="true">✦</span>
+              <span class="uf-cover-author">AUTHOR</span>
+            </div>
+            <div class="uf-cover-inside uf-paper">
+              <span class="uf-running-title">UNFOLD.HERE</span>
+              <span class="uf-contents-title">在这里，<br>慢慢展开。</span>
+              <nav class="uf-contents" aria-label="章节书签">
+                <button type="button" data-entry="0">技术笔记 <i>01</i></button>
+                <button type="button" data-entry="4">胶片与摄影 <i>05</i></button>
+                <button type="button" data-entry="5">正在做的项目 <i>06</i></button>
+              </nav>
+              <span class="uf-colophon">Author 的笔记与作品</span>
+              <span class="uf-page-number">目录</span>
+            </div>
+          </div>
+          <div class="uf-book-spine" aria-hidden="true"><span>unfold.here</span></div>
+          <div class="uf-bookmark" aria-hidden="true"></div>
+          <div class="uf-page-turns" aria-hidden="true"></div>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="uf-open-trigger">展开这本书</button>
+    <div class="uf-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  </div>
+  <nav class="uf-navigation" aria-label="翻阅文章">
+    <button type="button" class="uf-prev">上一篇</button>
+    <label class="uf-jump-label" for="uf-destination">翻到
+      <select id="uf-destination" class="uf-destination" aria-label="选择文章">
+        <option value="contents">目录 / Contents</option>
+        <option value="0">01 · 一台路由器的第二次生命</option>
+        <option value="1">02 · 两条网络出口</option>
+        <option value="2">03 · 插上手机，自动切换</option>
+        <option value="3">04 · 问题藏在最后一跳</option>
+        <option value="4">05 · 十一月，留在胶片里</option>
+        <option value="5">06 · 让想法慢慢展开</option>
+      </select>
+    </label>
+    <button type="button" class="uf-next">下一篇</button>
+  </nav>
+  <footer class="uf-footer">
+    <span class="uf-current">魔法旧书</span>
+    <span class="uf-status" role="status" aria-live="polite">封面 · 等待展开</span>
+  </footer>
+  <dialog class="uf-appearance-dialog uf-dialog" aria-labelledby="uf-appearance-title">
+    <header class="uf-dialog-heading"><h2 id="uf-appearance-title">挑一本喜欢的书</h2><button type="button" data-close-dialog>关闭</button></header>
+    <div class="uf-appearance-choices" role="group" aria-label="选择装帧">
+      <button type="button" data-pick-material="magic">魔法旧书</button>
+      <button type="button" data-pick-material="linen">布面精装</button>
+      <button type="button" data-pick-material="pulp">口袋平装</button>
+    </div>
+    <button type="button" class="uf-random-book">随机换一本</button>
+    <label class="uf-remember-label"><input type="checkbox" class="uf-remember">记住我的装帧偏好</label>
+    <label class="uf-preference-label">下次来访
+      <select class="uf-preference-mode"><option value="fixed">沿用我选的装帧</option><option value="random">每次随机一本</option></select>
+    </label>
+    <span class="uf-preference-status" role="status" aria-live="polite">当前选择仅用于本次浏览。</span>
+  </dialog>
+  <dialog class="uf-photo-dialog uf-dialog" aria-labelledby="uf-photo-title">
+    <header class="uf-dialog-heading"><h2 id="uf-photo-title">画幅预览</h2><button type="button" data-close-dialog>关闭</button></header>
+    <figure class="uf-photo-figure">
+      <div class="uf-photo-art" role="img" aria-label="摄影作品占位"><span></span></div>
+      <figcaption class="uf-photo-info"></figcaption>
+    </figure>
+    <nav class="uf-photo-navigation" aria-label="切换照片"><button type="button" class="uf-photo-prev">上一张</button><span class="uf-photo-counter"></span><button type="button" class="uf-photo-next">下一张</button></nav>
+  </dialog>
+  <dialog class="uf-project-dialog uf-dialog" aria-labelledby="uf-project-title">
+    <header class="uf-dialog-heading"><h2 id="uf-project-title">unfold.here</h2><button type="button" data-close-dialog>关闭</button></header>
+    <span class="uf-project-stage">设计与交互原型</span>
+    <p>一本收录技术笔记、摄影和项目的个人博客。打开、翻阅和换装帧，都由同一本书承载。</p>
+    <dl class="uf-project-facts"><div><dt>页面</dt><dd>Astro · Markdown</dd></div><div><dt>内容管理</dt><dd>Go · Git</dd></div><div><dt>图片存储</dt><dd>服务器本地目录</dd></div><div><dt>源码与演示</dt><dd>尚未公开</dd></div></dl>
+  </dialog>
+</div>
+<style>
+  #unfold-bookshelf {
+    --uf-scene: light-dark(#f2efe9, #181b1e);
+    --uf-ink: light-dark(#333b3f, #e2e4e1);
+    --uf-muted: light-dark(#727671, #a0a6a2);
+    --uf-line: light-dark(#d8d4cb, #414641);
+    --uf-wood: light-dark(#c8b59d, #504236);
+    --uf-wood-dark: light-dark(#ab9379, #302a25);
+    --uf-page-w: min(286px, calc((100cqw - 76px) / 2));
+    --uf-page-h: 330px;
+    --uf-book-top: 216px;
+    --uf-anchor-x: -50%;
+    --uf-shelf-top: 14px;
+    container-type: inline-size;
+    color: var(--uf-ink);
+    background: var(--uf-scene);
+    border-radius: 18px;
+    overflow: hidden;
+    font: 14px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+    position: relative;
+    isolation: isolate;
+    color-scheme: light dark;
+  }
+  #unfold-bookshelf * { box-sizing: border-box; }
+  #unfold-bookshelf .uf-header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 14px; padding: 22px 112px 0 26px; }
+  #unfold-bookshelf .uf-brand { font: 500 24px/1.2 Georgia, "Times New Roman", serif; letter-spacing: -.7px; }
+  #unfold-bookshelf .uf-label { color: var(--uf-muted); font-size: 12px; }
+  #unfold-bookshelf .uf-stage { height: 572px; position: relative; perspective: 1700px; overflow: hidden; }
+  #unfold-bookshelf .uf-halo { position: absolute; inset: 8px 3% 0; background: radial-gradient(ellipse at 50% 70%, light-dark(#e0d8c633,#b7a0730d), transparent 63%); pointer-events: none; }
+  #unfold-bookshelf .uf-shelf { position: absolute; z-index: 2; top: var(--uf-shelf-top); left: 50%; width: min(388px, calc(100% - 36px)); transform: translateX(-50%); height: 171px; display: flex; justify-content: space-evenly; gap: 12px; }
+  #unfold-bookshelf .uf-choice { position: relative; appearance: none; -webkit-appearance: none; border: 0; background: transparent; color: var(--uf-muted); padding: 0 4px; flex: 0 0 90px; height: 171px; display: flex; align-items: center; flex-direction: column; font: inherit; cursor: pointer; border-radius: 4px; -webkit-tap-highlight-color: transparent; }
+  #unfold-bookshelf .uf-choice:focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 4px; }
+  #unfold-bookshelf .uf-choice-label { font-size: 12px; position: absolute; top: 147px; white-space: nowrap; }
+  #unfold-bookshelf .uf-choice[aria-pressed="true"] { color: var(--uf-ink); }
+  #unfold-bookshelf [data-skin="magic"] { --uf-cover: #233b37; --uf-cover-deep: #122b28; --uf-foil: #cfb57b; --uf-paper: #e9dfc5; --uf-paper-ink: #394039; --uf-paper-edge: #b5a47d; --uf-ribbon: #8f5646; }
+  #unfold-bookshelf [data-skin="linen"] { --uf-cover: #455567; --uf-cover-deep: #28394b; --uf-foil: #dad6c6; --uf-paper: #f2efdf; --uf-paper-ink: #384349; --uf-paper-edge: #c6c2ac; --uf-ribbon: #a19a76; }
+  #unfold-bookshelf [data-skin="pulp"] { --uf-cover: #a95036; --uf-cover-deep: #783a29; --uf-foil: #f2dfb6; --uf-paper: #d5c9a5; --uf-paper-ink: #423f33; --uf-paper-edge: #a99b74; --uf-ribbon: #766c54; }
+  #unfold-bookshelf .uf-mini { position: relative; display: flex; align-items: center; flex-direction: column; justify-content: space-around; width: 72px; height: 124px; margin-top: 4px; padding: 12px 7px; border-radius: 2px 4px 4px 2px; background: linear-gradient(90deg, var(--uf-cover-deep), transparent 15%, #ffffff08 17%, transparent 22%), var(--uf-cover); box-shadow: inset -2px 0 #00000028, 5px 6px 7px #00000018; color: var(--uf-foil); transform: perspective(450px) rotateY(-16deg) rotateZ(-2deg); transition: opacity 150ms, filter 150ms; }
+  #unfold-bookshelf .uf-mini::before { content: ""; position: absolute; inset: 7px; border: 1px solid currentColor; opacity: .5; }
+  #unfold-bookshelf .uf-mini-title { font: 500 15px/1.12 Georgia, serif; text-align: center; }
+  #unfold-bookshelf .uf-mini-symbol { font: 12px/1 Georgia, serif; }
+  #unfold-bookshelf .uf-choice[aria-pressed="true"] .uf-mini { opacity: 0; }
+  #unfold-bookshelf .uf-slot { position: absolute; top: 17px; left: 13px; width: 64px; height: 103px; border-left: 1px solid var(--uf-line); border-right: 1px solid var(--uf-line); opacity: 0; }
+  #unfold-bookshelf .uf-choice[aria-pressed="true"] .uf-slot { opacity: .75; }
+  #unfold-bookshelf .uf-shelf-board { position: absolute; z-index: -1; left: -10px; right: -10px; top: 131px; height: 9px; background: linear-gradient(var(--uf-wood), var(--uf-wood-dark)); border-radius: 1px; box-shadow: 0 7px 11px #00000015; }
+  #unfold-bookshelf .uf-anchor { position: absolute; z-index: 5; left: 50%; top: var(--uf-book-top); width: calc(var(--uf-page-w) * 2); height: var(--uf-page-h); transform: translateX(var(--uf-anchor-x)); perspective: 1400px; }
+  #unfold-bookshelf .uf-flight { width: 100%; height: 100%; transform-origin: 75% 50%; transform-style: preserve-3d; }
+  #unfold-bookshelf .uf-book { position: relative; width: 100%; height: 100%; transform: rotateX(9deg); transform-style: preserve-3d; }
+  #unfold-bookshelf .uf-bottom-cover { position: absolute; left: calc(50% - 5px); top: -5px; width: calc(50% + 12px); height: calc(100% + 17px); background: var(--uf-cover); border-radius: 2px 5px 5px 2px; box-shadow: 5px 12px 20px #00000026; transform: translateZ(-9px); }
+  #unfold-bookshelf .uf-paper-edge { position: absolute; top: 8px; left: 50%; width: calc(50% + 5px); height: calc(100% + 1px); background: repeating-linear-gradient(0deg,var(--uf-paper-edge) 0,var(--uf-paper-edge) 1px,var(--uf-paper) 1px,var(--uf-paper) 3px); border-radius: 0 3px 3px 0; transform: translateZ(-4px); }
+  #unfold-bookshelf .uf-paper { color: var(--uf-paper-ink); background-color: var(--uf-paper); background-image: radial-gradient(#5a4c2d13 .6px, transparent .8px), linear-gradient(100deg, #ffffff0b, #00000004); background-size: 5px 7px, 100% 100%; }
+  #unfold-bookshelf .uf-right-page { position: absolute; inset: 0 0 0 50%; padding: 22px 27px 27px 29px; border-radius: 0 3px 3px 0; background-image: linear-gradient(90deg, #00000028 0, #00000009 5%, transparent 14%), radial-gradient(#5a4c2d12 .6px, transparent .8px); background-size: 100% 100%, 5px 7px; }
+  #unfold-bookshelf .uf-running-title { font-size: 10px; letter-spacing: 1.2px; opacity: .72; display: block; }
+  #unfold-bookshelf .uf-right-page h2 { margin: 16px 0 13px; font: 500 25px/1.13 Georgia, "Songti SC", SimSun, serif; letter-spacing: -.5px; }
+  #unfold-bookshelf .uf-section { display: block; font-size: 13px; font-weight: 500; margin-bottom: 11px; }
+  #unfold-bookshelf .uf-right-page p { font-size: 12px; line-height: 1.9; margin: 0 0 13px; }
+  #unfold-bookshelf .uf-code { background: #4448380d; padding: 9px 11px; border-left: 2px solid #6e79525c; margin-bottom: 13px; }
+  #unfold-bookshelf .uf-code span { display: block; font: 11px/1.7 "SFMono-Regular", Consolas, monospace; white-space: nowrap; }
+  #unfold-bookshelf .uf-reading-note { opacity: .75; }
+  #unfold-bookshelf .uf-page-number { position: absolute; bottom: 11px; right: 20px; font: 11px/1 Georgia, serif; opacity: .65; }
+  #unfold-bookshelf .uf-leaf { position: absolute; left: 50%; top: -3px; width: 50%; height: calc(100% + 4px); transform-origin: left center; transform: rotateY(-179.7deg); transform-style: preserve-3d; z-index: 3; }
+  #unfold-bookshelf .uf-cover-front, #unfold-bookshelf .uf-cover-inside { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  #unfold-bookshelf .uf-cover-front { color: var(--uf-foil); background: linear-gradient(90deg,var(--uf-cover-deep), transparent 12%, #ffffff0b 14%, transparent 17%), radial-gradient(ellipse at 20% 10%,#ffffff0a,transparent 65%), var(--uf-cover); border-radius: 1px 5px 5px 1px; box-shadow: 2px 2px 3px #00000030, inset 0 0 0 1px #00000030; display: flex; align-items: center; flex-direction: column; padding: 30px 13px; transform: translateZ(2px); }
+  #unfold-bookshelf .uf-cover-frame { position: absolute; inset: 14px; border: 1px solid var(--uf-foil); opacity: .65; }
+  #unfold-bookshelf .uf-cover-frame::before { content: ""; position: absolute; inset: 5px; border: 1px solid currentColor; opacity: .4; }
+  #unfold-bookshelf .uf-cover-kicker { font-size: 8px; letter-spacing: 1px; text-align: center; }
+  #unfold-bookshelf .uf-cover-title { font: 500 29px/1.3 Georgia, serif; margin-top: 49px; letter-spacing: -1px; text-shadow: 0 1px 0 #ffffff19, 0 -1px 0 #00000070; }
+  #unfold-bookshelf .uf-cover-emblem { font: 43px/1 Georgia, serif; margin-top: 28px; }
+  #unfold-bookshelf .uf-cover-author { font-size: 10px; letter-spacing: 3px; margin-top: auto; }
+  #unfold-bookshelf .uf-cover-inside { transform: rotateY(180deg); padding: 26px 28px 25px; border-radius: 4px 0 0 4px; box-shadow: -5px 7px 0 var(--uf-paper-edge), -9px 10px 0 var(--uf-cover); background-image: linear-gradient(270deg,#00000025, #00000008 6%,transparent 16%),radial-gradient(#5a4c2d16 .6px,transparent .8px); background-size: 100% 100%, 5px 7px; }
+  #unfold-bookshelf .uf-contents-title { display: block; font: 500 27px/1.6 Georgia, "Songti SC", SimSun, serif; margin-top: 30px; letter-spacing: 1px; }
+  #unfold-bookshelf .uf-contents { margin-top: 25px; display: grid; gap: 12px; font-size: 12px; }
+  #unfold-bookshelf .uf-contents span { display: flex; justify-content: space-between; gap: 10px; }
+  #unfold-bookshelf .uf-contents i { font: 11px/1.5 Georgia, serif; opacity: .65; }
+  #unfold-bookshelf .uf-colophon { position: absolute; bottom: 35px; font-size: 10px; opacity: .65; }
+  #unfold-bookshelf .uf-book-spine { position: absolute; top: -2px; left: calc(50% - 11px); width: 14px; height: calc(100% + 8px); background: linear-gradient(90deg,var(--uf-cover-deep),var(--uf-cover)); transform: translateZ(-2px); border-radius: 3px 0 0 3px; color: var(--uf-foil); opacity: 0; }
+  #unfold-bookshelf .uf-book-spine span { position: absolute; top: 33%; left: 1px; writing-mode: vertical-rl; font: 11px/1 Georgia,serif; }
+  #unfold-bookshelf .uf-bookmark { position: absolute; top: calc(100% - 1px); left: 60%; width: 13px; height: 24px; background: var(--uf-ribbon); clip-path: polygon(0 0,100% 0,100% 100%,50% 77%,0 100%); transform: translateZ(-2px); }
+  #unfold-bookshelf .uf-book-shadow { position: absolute; top: 535px; left: 50%; width: min(560px,85%); height: 18px; transform: translateX(-50%); background: radial-gradient(ellipse,#00000022,transparent 70%); filter: blur(5px); }
+  #unfold-bookshelf .uf-footer { min-height: 48px; padding: 8px 25px 20px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 20px; }
+  #unfold-bookshelf .uf-current { font-size: 12px; }
+  #unfold-bookshelf .uf-status { color: var(--uf-muted); font-size: 12px; }
+  #unfold-bookshelf .uf-sparks { position: absolute; pointer-events: none; inset: 0; z-index: 8; opacity: 0; }
+  #unfold-bookshelf .uf-sparks i { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #d0b47b; box-shadow: 0 0 6px #d0b47b70; left: 45%; top: 53%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(2) { left: 53%; top: 42%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(3) { left: 61%; top: 35%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(4) { left: 44%; top: 28%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(5) { left: 55%; top: 61%; }
+  #unfold-bookshelf .uf-sparks i:nth-child(6) { left: 48%; top: 21%; }
+  #unfold-bookshelf [data-skin="linen"] .uf-cover-front, #unfold-bookshelf .uf-mini[data-skin="linen"] { background-image: repeating-linear-gradient(0deg,#ffffff0b 0 1px,transparent 1px 3px), repeating-linear-gradient(90deg,#00000012 0 1px,transparent 1px 3px), linear-gradient(90deg,var(--uf-cover-deep),transparent 14%); }
+  #unfold-bookshelf [data-skin="linen"] .uf-cover-emblem { font-size: 34px; }
+  #unfold-bookshelf [data-skin="linen"] .uf-cover-frame { border-width: 0; border-bottom-width: 1px; top: 58%; bottom: 25%; left: 25%; right: 25%; }
+  #unfold-bookshelf [data-skin="linen"] .uf-cover-frame::before { border: 0; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-front, #unfold-bookshelf .uf-mini[data-skin="pulp"] { background-image: linear-gradient(114deg,transparent 72%,#f6dfaf32 72.5%,transparent 73%),linear-gradient(90deg,#f3e0ba30 0 4%,transparent 5% 91%,#f3e0ba19 98%); }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-front { border-radius: 1px; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-title { font-family: ui-sans-serif,system-ui,sans-serif; font-weight: 500; text-transform: uppercase; font-size: 28px; letter-spacing: -1.3px; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-frame { inset: 21px 15px; border-width: 2px 0; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-cover-frame::before { border: 0; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-paper { background-size: 3px 4px,100% 100%; }
+  #unfold-bookshelf [data-skin="pulp"] .uf-bookmark { display: none; }
+  @container (max-width: 570px) {
+    #unfold-bookshelf .uf-stage { --uf-page-w: min(340px, calc(100cqw - 50px)); --uf-page-h: 350px; --uf-anchor-x: -75%; --uf-book-top: 205px; height: 585px; }
+    #unfold-bookshelf .uf-right-page { padding: 25px 27px 28px 30px; }
+    #unfold-bookshelf .uf-right-page h2 { font-size: 29px; }
+    #unfold-bookshelf .uf-right-page p { font-size: 13px; }
+    #unfold-bookshelf .uf-right-page .uf-code span { font-size: 12px; }
+    #unfold-bookshelf .uf-running-title { font-size: 11px; }
+    #unfold-bookshelf .uf-section { font-size: 14px; }
+    #unfold-bookshelf .uf-book-shadow { top: 548px; }
+    #unfold-bookshelf .uf-header { padding-left: 22px; gap: 9px; }
+    #unfold-bookshelf .uf-brand { font-size: 23px; }
+  }
+  @container (max-width: 355px) {
+    #unfold-bookshelf .uf-stage { --uf-page-w: calc(100cqw - 38px); --uf-page-h: 365px; height: 596px; }
+    #unfold-bookshelf .uf-right-page { padding: 22px 21px 28px 24px; }
+    #unfold-bookshelf .uf-right-page h2 { font-size: 27px; }
+    #unfold-bookshelf .uf-shelf { gap: 2px; width: calc(100% - 26px); }
+    #unfold-bookshelf .uf-choice { flex-basis: 82px; }
+    #unfold-bookshelf .uf-book-shadow { top: 565px; }
+    #unfold-bookshelf .uf-footer { padding-left: 20px; padding-right: 20px; }
+  }
+  #unfold-bookshelf .uf-stage { --uf-page-h: 400px; height: 650px; }
+  #unfold-bookshelf .uf-right-page { padding: 24px 25px 32px 29px; }
+  #unfold-bookshelf .uf-page-content { position: relative; }
+  #unfold-bookshelf .uf-right-page h2 { margin: 13px 0 13px; font-size: 28px; line-height: 1.17; }
+  #unfold-bookshelf .uf-right-page p { font-size: 14px; line-height: 1.8; margin-bottom: 14px; }
+  #unfold-bookshelf .uf-section { font-size: 14px; margin-bottom: 12px; }
+  #unfold-bookshelf .uf-running-title { font-size: 11px; line-height: 1.5; }
+  #unfold-bookshelf .uf-code { margin-bottom: 0; padding: 9px 10px; }
+  #unfold-bookshelf .uf-code span { font-size: 12px; line-height: 1.7; white-space: normal; overflow-wrap: anywhere; }
+  #unfold-bookshelf .uf-contents { margin-top: 30px; gap: 7px; }
+  #unfold-bookshelf .uf-contents button { appearance: none; border: none; border-bottom: 1px solid #4c51451a; border-radius: 0; background: transparent; color: inherit; font: inherit; text-align: left; padding: 10px 0; min-height: 42px; display: flex; justify-content: space-between; gap: 12px; cursor: pointer; }
+  #unfold-bookshelf .uf-contents button:hover { color: var(--uf-cover-deep); }
+  #unfold-bookshelf .uf-contents button:focus-visible { outline: 2px solid var(--uf-cover); outline-offset: 3px; }
+  #unfold-bookshelf .uf-colophon { font-size: 11px; }
+  #unfold-bookshelf .uf-book-shadow { top: 615px; }
+  #unfold-bookshelf .uf-cover-kicker { font-size: 9px; margin-top: 8px; }
+  #unfold-bookshelf .uf-cover-title { margin-top: 65px; }
+  #unfold-bookshelf .uf-cover-emblem { margin-top: 36px; }
+  #unfold-bookshelf .uf-cover-author { margin-bottom: 26px; }
+  #unfold-bookshelf .uf-cover-front { pointer-events: none; }
+  #unfold-bookshelf .uf-open-trigger { position: absolute; top: calc(var(--uf-book-top) + var(--uf-page-h) - 86px); left: 50%; transform: translateX(-50%); z-index: 15; appearance: none; border: 1px solid #cfb57b7a; background: #172d28; color: #ead7ad; padding: 10px 18px; border-radius: 3px; font: 14px/1.5 Georgia,"Songti SC",serif; letter-spacing: 2px; cursor: pointer; box-shadow: 0 2px 8px #00000025; min-height: 44px; }
+  #unfold-bookshelf .uf-open-trigger:hover { background: #234138; }
+  #unfold-bookshelf .uf-open-trigger:focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 4px; }
+  #unfold-bookshelf:not([data-mode="cover"]) .uf-open-trigger { display: none; }
+  #unfold-bookshelf[data-mode="cover"] .uf-anchor { transform: translateX(-75%); }
+  #unfold-bookshelf[data-mode="cover"] .uf-leaf { transform: rotateY(0deg); }
+  #unfold-bookshelf[data-mode="cover"] .uf-book-spine { opacity: 1; }
+  #unfold-bookshelf[data-mode="cover"] .uf-book-shadow { opacity: .45; }
+  #unfold-bookshelf .uf-navigation { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; padding: 0 25px 16px; }
+  #unfold-bookshelf .uf-navigation button, #unfold-bookshelf .uf-destination { appearance: none; border: 1px solid var(--uf-line); background-color: var(--uf-scene); color: var(--uf-ink); border-radius: 4px; font-family: inherit; font-size: 13px; line-height: 1.4; min-height: 44px; }
+  #unfold-bookshelf .uf-navigation button { font: inherit; font-size: 13px; padding: 9px 13px; cursor: pointer; }
+  #unfold-bookshelf .uf-navigation button:disabled { opacity: .4; cursor: default; }
+  #unfold-bookshelf .uf-navigation button:hover:not(:disabled) { background: light-dark(#e7e2d7,#252b2b); }
+  #unfold-bookshelf .uf-navigation :focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 3px; }
+  #unfold-bookshelf .uf-jump-label { display: flex; align-items: center; gap: 9px; flex: 1; min-width: 120px; font-size: 12px; color: var(--uf-muted); }
+  #unfold-bookshelf .uf-destination { font: inherit; font-size: 13px; width: 100%; min-width: 0; padding: 10px 28px 10px 11px; cursor: pointer; background-image: linear-gradient(45deg,transparent 50%,var(--uf-muted) 50%),linear-gradient(135deg,var(--uf-muted) 50%,transparent 50%); background-position: calc(100% - 14px) 18px,calc(100% - 10px) 18px; background-size: 4px 4px; background-repeat: no-repeat; }
+  #unfold-bookshelf .uf-footer { padding-top: 0; }
+  #unfold-bookshelf .uf-page-turns { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; z-index: 9; }
+  #unfold-bookshelf .uf-turn-sheet { position: absolute; left: 50%; top: 0; width: 50%; height: 100%; transform-origin: left center; transform-style: preserve-3d; will-change: transform; }
+  #unfold-bookshelf .uf-turn-front, #unfold-bookshelf .uf-turn-back { position: absolute; inset: 0; padding: 24px 25px 32px 29px; border-radius: 0 3px 3px 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; box-shadow: 4px 2px 14px #0000001c; }
+  #unfold-bookshelf .uf-turn-front { background-image: linear-gradient(90deg,#00000018,transparent 17%),radial-gradient(#5a4c2d12 .6px,transparent .8px); background-size: 100% 100%,5px 7px; }
+  #unfold-bookshelf .uf-turn-back { transform: rotateY(180deg); background-image: linear-gradient(270deg,#00000025,transparent 18%); }
+  #unfold-bookshelf .uf-turn-front::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg,transparent,#47371517); opacity: var(--uf-turn-shade,0); pointer-events: none; }
+  #unfold-bookshelf .uf-turn-front h2 { margin: 13px 0; font: 500 28px/1.17 Georgia,"Songti SC",SimSun,serif; letter-spacing: -.5px; }
+  #unfold-bookshelf .uf-turn-front p { font-size: 14px; line-height: 1.8; margin: 0 0 14px; }
+  #unfold-bookshelf .uf-ghost-lines { margin-top: 35px; }
+  #unfold-bookshelf .uf-ghost-lines i { display: block; width: 90%; height: 4px; background: #4c514520; margin-bottom: 15px; }
+  #unfold-bookshelf .uf-ghost-lines i:nth-child(3n) { width: 64%; }
+  #unfold-bookshelf .uf-ghost-lines::before { content: "unfold.here"; font: 20px/1.5 Georgia,serif; opacity: .45; display: block; margin-bottom: 30px; }
+  #unfold-bookshelf .uf-photo-placeholders { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 17px; }
+  #unfold-bookshelf .uf-photo-placeholders span { aspect-ratio: 1; display: flex; align-items: center; justify-content: center; font-size: 11px; color: #eee6cb; background: linear-gradient(145deg,#5b6d63,#adb09b 50%,#565e4a); }
+  #unfold-bookshelf .uf-photo-placeholders span:last-child { background: linear-gradient(35deg,#777866,#c6b28b 50%,#656e68); }
+  #unfold-bookshelf .uf-photo-caption { font-size: 11px !important; margin-top: 9px !important; opacity: .65; }
+  #unfold-bookshelf[data-single="true"] .uf-stage { --uf-page-w: min(340px,calc(100cqw - 50px)); --uf-page-h: 420px; --uf-anchor-x: -75%; --uf-book-top: 205px; height: 670px; }
+  #unfold-bookshelf[data-single="true"] .uf-book-shadow { top: 630px; }
+  @container (max-width: 570px) {
+    #unfold-bookshelf .uf-stage { --uf-page-h: 420px; height: 670px; }
+    #unfold-bookshelf .uf-book-shadow { top: 630px; }
+    #unfold-bookshelf .uf-right-page p, #unfold-bookshelf .uf-turn-front p { font-size: 16px; line-height: 1.75; }
+    #unfold-bookshelf .uf-right-page h2, #unfold-bookshelf .uf-turn-front h2 { font-size: 28px; }
+    #unfold-bookshelf .uf-navigation { padding-left: 20px; padding-right: 20px; gap: 7px; }
+    #unfold-bookshelf .uf-jump-label { gap: 0; font-size: 0; }
+    #unfold-bookshelf .uf-destination { font-size: 13px; }
+    #unfold-bookshelf .uf-navigation button { padding: 9px 11px; }
+  }
+  @container (max-width: 355px) {
+    #unfold-bookshelf .uf-stage { --uf-page-h: 440px; height: 690px; }
+    #unfold-bookshelf .uf-book-shadow { top: 650px; }
+    #unfold-bookshelf .uf-right-page, #unfold-bookshelf .uf-turn-front { padding: 22px 21px 32px 24px; }
+    #unfold-bookshelf .uf-destination { font-size: 12px; padding-left: 8px; }
+    #unfold-bookshelf .uf-navigation button { padding: 9px 8px; }
+  }
+  #unfold-bookshelf .uf-chapters { display: flex; flex-wrap: wrap; gap: 3px; padding: 10px 22px 0; align-items: center; }
+  #unfold-bookshelf .uf-chapters button { appearance: none; border: 0; border-bottom: 1px solid transparent; background: transparent; color: var(--uf-muted); font-family: inherit; font-size: 13px; line-height: 1.5; min-height: 44px; padding: 10px 12px; cursor: pointer; }
+  #unfold-bookshelf .uf-chapters button[aria-current="page"], #unfold-bookshelf .uf-chapters button[aria-pressed="true"] { color: var(--uf-ink); border-bottom-color: var(--uf-ink); }
+  #unfold-bookshelf .uf-chapters .uf-appearance-trigger { margin-left: auto; }
+  #unfold-bookshelf .uf-chapters button:hover { color: var(--uf-ink); }
+  #unfold-bookshelf .uf-chapters button:focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 2px; }
+  #unfold-bookshelf .uf-index-list { display: grid; gap: 0; }
+  #unfold-bookshelf .uf-index-list button { appearance: none; display: flex; align-items: center; gap: 11px; min-height: 44px; width: 100%; padding: 7px 0; border: 0; border-bottom: 1px solid #4b51421c; background: transparent; color: inherit; font-family: inherit; font-size: 13px; line-height: 1.4; text-align: left; cursor: pointer; }
+  #unfold-bookshelf .uf-index-list button i { font: 11px/1.4 Georgia,serif; opacity: .65; flex: 0 0 16px; }
+  #unfold-bookshelf .uf-index-list button:hover { color: var(--uf-cover-deep); }
+  #unfold-bookshelf .uf-index-list button:focus-visible { outline: 2px solid var(--uf-cover); outline-offset: 3px; }
+  #unfold-bookshelf .uf-photo-placeholders { align-items: center; }
+  #unfold-bookshelf .uf-photo-placeholders button { appearance: none; border: 0; border-radius: 1px; padding: 0; width: 100%; height: 136px; background: transparent; color: var(--uf-paper-ink); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+  #unfold-bookshelf .uf-photo-placeholder { width: 100%; aspect-ratio: 1; height: auto; display: flex; align-items: center; justify-content: center; background: linear-gradient(145deg,#5b6d63,#adb09b 50%,#565e4a); color: #eee6cb; font-size: 11px; }
+  #unfold-bookshelf .uf-photo-placeholders button:last-child .uf-photo-placeholder { width: 72%; aspect-ratio: 2/3; background: linear-gradient(35deg,#777866,#c6b28b 50%,#656e68); }
+  #unfold-bookshelf .uf-photo-placeholders button:first-child .uf-photo-placeholder { background: linear-gradient(145deg,#5b6d63,#adb09b 50%,#565e4a); }
+  #unfold-bookshelf .uf-photo-placeholders button:focus-visible { outline: 2px solid var(--uf-cover); outline-offset: 3px; }
+  #unfold-bookshelf .uf-project-summary { display: grid; gap: 8px; margin: 17px 0 18px; font-size: 13px; }
+  #unfold-bookshelf .uf-project-summary div { display: grid; grid-template-columns: 48px minmax(0,1fr); gap: 9px; }
+  #unfold-bookshelf .uf-project-summary dt { opacity: .6; }
+  #unfold-bookshelf .uf-project-summary dd { margin: 0; overflow-wrap: anywhere; }
+  #unfold-bookshelf .uf-project-button { appearance: none; border: 1px solid #4b514244; border-radius: 3px; background: transparent; color: inherit; padding: 9px 13px; min-height: 44px; font: inherit; cursor: pointer; }
+  #unfold-bookshelf .uf-project-button:focus-visible { outline: 2px solid var(--uf-cover); outline-offset: 3px; }
+  #unfold-bookshelf .uf-dialog { width: min(480px,calc(100% - 32px)); max-height: calc(100% - 32px); padding: 22px; border: 1px solid var(--uf-line); border-radius: 12px; margin: auto; background: var(--uf-scene); color: var(--uf-ink); font: 14px/1.65 ui-sans-serif,system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; box-shadow: 0 24px 90px #0000003d; }
+  #unfold-bookshelf .uf-dialog::backdrop { background: #10151399; backdrop-filter: blur(3px); }
+  #unfold-bookshelf .uf-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 18px; margin-bottom: 19px; }
+  #unfold-bookshelf .uf-dialog-heading h2 { margin: 0; font: 500 24px/1.3 Georgia,"Songti SC",SimSun,serif; }
+  #unfold-bookshelf .uf-dialog button, #unfold-bookshelf .uf-dialog select { appearance: none; background: var(--uf-scene); color: var(--uf-ink); border: 1px solid var(--uf-line); border-radius: 4px; min-height: 44px; padding: 9px 12px; font: inherit; font-size: 14px; cursor: pointer; }
+  #unfold-bookshelf .uf-dialog button:hover { background: light-dark(#e7e2d7,#252b2b); }
+  #unfold-bookshelf .uf-dialog button[aria-pressed="true"] { background: var(--uf-ink); color: var(--uf-scene); border-color: var(--uf-ink); }
+  #unfold-bookshelf .uf-dialog :focus-visible { outline: 2px solid var(--uf-ink); outline-offset: 3px; }
+  #unfold-bookshelf .uf-appearance-choices { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  #unfold-bookshelf .uf-random-book { margin-bottom: 20px; }
+  #unfold-bookshelf .uf-remember-label { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+  #unfold-bookshelf .uf-remember-label input { width: 18px; height: 18px; margin: 0; accent-color: var(--uf-ink); }
+  #unfold-bookshelf .uf-preference-label { display: grid; gap: 7px; margin-top: 8px; }
+  #unfold-bookshelf .uf-dialog select { width: 100%; padding-right: 30px; background-image: linear-gradient(45deg,transparent 50%,var(--uf-muted) 50%),linear-gradient(135deg,var(--uf-muted) 50%,transparent 50%); background-position: calc(100% - 15px) 20px,calc(100% - 11px) 20px; background-size: 4px 4px; background-repeat: no-repeat; }
+  #unfold-bookshelf .uf-dialog select:disabled { opacity: .5; cursor: default; }
+  #unfold-bookshelf .uf-preference-status { display: block; margin-top: 14px; color: var(--uf-muted); font-size: 12px; }
+  #unfold-bookshelf .uf-photo-dialog { width: min(560px,calc(100% - 32px)); }
+  #unfold-bookshelf .uf-photo-figure { margin: 0; }
+  #unfold-bookshelf .uf-photo-art { display: flex; align-items: center; justify-content: center; width: 100%; max-width: 340px; margin: 0 auto; aspect-ratio: var(--uf-photo-ratio,1); background: linear-gradient(145deg,#5b6d63,#adb09b 50%,#565e4a); color: #f2eddf; }
+  #unfold-bookshelf .uf-photo-art span { font: 24px/1.5 Georgia,serif; letter-spacing: 2px; }
+  #unfold-bookshelf .uf-photo-art[data-photo="1"] { background: linear-gradient(35deg,#777866,#c6b28b 50%,#656e68); }
+  #unfold-bookshelf .uf-photo-info { margin-top: 14px; color: var(--uf-muted); font-size: 13px; text-align: center; }
+  #unfold-bookshelf .uf-photo-navigation { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-top: 18px; }
+  #unfold-bookshelf .uf-photo-counter { font-size: 13px; color: var(--uf-muted); }
+  #unfold-bookshelf .uf-project-stage { display: block; color: var(--uf-muted); font-size: 12px; margin-bottom: 12px; }
+  #unfold-bookshelf .uf-project-dialog p { margin: 0 0 18px; }
+  #unfold-bookshelf .uf-project-facts { margin: 0; display: grid; gap: 12px; }
+  #unfold-bookshelf .uf-project-facts div { display: grid; grid-template-columns: 100px minmax(0,1fr); gap: 15px; }
+  #unfold-bookshelf .uf-project-facts dt { color: var(--uf-muted); }
+  #unfold-bookshelf .uf-project-facts dd { margin: 0; }
+  @container (max-width: 355px) {
+    #unfold-bookshelf .uf-chapters { padding-left: 15px; padding-right: 15px; gap: 0; }
+    #unfold-bookshelf .uf-chapters button { padding-left: 10px; padding-right: 10px; }
+    #unfold-bookshelf .uf-index-list button { font-size: 13px; min-height: 44px; }
+    #unfold-bookshelf .uf-dialog { padding: 18px; }
+    #unfold-bookshelf .uf-dialog-heading h2 { font-size: 21px; }
+  }
+</style>
+<script>
+(() => {
+  const root = document.getElementById('unfold-bookshelf');
+  const flight = root.querySelector('.uf-flight');
+  const anchor = root.querySelector('.uf-anchor');
+  const stage = root.querySelector('.uf-stage');
+  const leaf = root.querySelector('.uf-leaf');
+  const spine = root.querySelector('.uf-book-spine');
+  const shadow = root.querySelector('.uf-book-shadow');
+  const status = root.querySelector('.uf-status');
+  const currentLabel = root.querySelector('.uf-current');
+  const sparks = root.querySelector('.uf-sparks');
+  const page = root.querySelector('.uf-right-page');
+  const pageContent = root.querySelector('.uf-page-content');
+  const leftPage = root.querySelector('.uf-cover-inside');
+  const turnLayer = root.querySelector('.uf-page-turns');
+  const openButton = root.querySelector('.uf-open-trigger');
+  const previousButton = root.querySelector('.uf-prev');
+  const nextButton = root.querySelector('.uf-next');
+  const destination = root.querySelector('.uf-destination');
+  const appearanceDialog = root.querySelector('.uf-appearance-dialog');
+  const photoDialog = root.querySelector('.uf-photo-dialog');
+  const projectDialog = root.querySelector('.uf-project-dialog');
+  const rememberInput = root.querySelector('.uf-remember');
+  const preferenceMode = root.querySelector('.uf-preference-mode');
+  const preferenceStatus = root.querySelector('.uf-preference-status');
+  const choices = [...root.querySelectorAll('.uf-choice')];
+  const titles = { magic: '魔法旧书', linen: '布面精装', pulp: '口袋平装' };
+  const names = { magic: '✦', linen: 'u.', pulp: '日常集' };
+  const entries = [
+    { title: '一台路由器的\n第二次生命', section: 'Xiaomi Mi Router 3G V1', category: '技术笔记 / OPENWRT', body: '从原厂系统迁移到 OpenWrt，先留下完整备份，再一步一步打开新的可能。', code: ['NAND backup → OpenWrt', 'Xiaomi Mi Router 3G V1'] },
+    { title: '给网络\n多留一条出口', section: '校园网与 Android USB', category: '技术笔记 / NETWORKS', body: '校园网是日常出口，手机 USB 共享成为另一条路。两种连接交给同一台路由器管理。', code: ['campus / default uplink', 'android / usb tethering'] },
+    { title: '插上手机，\n网络自己切换', section: '双 WAN 自动切换', category: '技术笔记 / FAILOVER', body: '接上手机，流量切到 USB 共享；拔走手机，连接回到校园网。', code: ['wan → campus', 'wan2 → usb tethering'] },
+    { title: '问题藏在\n最后一跳', section: '路由与连接排查', category: '技术笔记 / DEBUGGING', body: '记录现象，检查路由，再看数据包走到了哪里。把一次次排查留下来。', code: ['ip route', 'tcpdump -ni any'] },
+    { title: '十一月，\n留在胶片里', section: '摄影 · 120 / 6 × 6', category: '胶片与摄影 / PHOTOGRAPHS', body: '一组照片，一段附在画面旁的记录。让横图、竖图和方幅各自舒展开。', photos: true },
+    { title: 'unfold.here', section: '项目 · 一本持续展开的书', category: '正在做的项目 / PROJECTS', body: '把技术笔记、摄影和项目收进同一本书，记录它从想法走向实现的过程。', project: true }
+  ];
+  const photos = [
+    { label: '6 × 6', ratio: '1', width: '340px', info: '方幅作品占位 · 相机、镜头与胶卷信息可选填' },
+    { label: '2 × 3', ratio: '2 / 3', width: '240px', info: '竖幅作品占位 · 保持原始比例' }
+  ];
+  let photoIndex = 0;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const settings = { duration: 1, singlePage: false };
+  const materials = Object.keys(titles);
+  const preferenceKey = 'unfold-book-preference-v1';
+  const preferences = { remember: false, mode: 'fixed', material: null };
+  let storageAvailable = true;
+  let preferenceFromStorage = false;
+  try {
+    const saved = JSON.parse(window.localStorage.getItem(preferenceKey));
+    if (saved?.version === 1 && saved.remember === true && (saved.mode === 'fixed' || saved.mode === 'random')) {
+      preferences.remember = true;
+      preferences.mode = saved.mode;
+      preferences.material = Object.hasOwn(titles,saved.material) ? saved.material : null;
+      preferenceFromStorage = true;
+    }
+  } catch (_) { storageAvailable = false; }
+  const initialMaterial = preferences.remember && preferences.mode === 'fixed' && preferences.material ? preferences.material : materials[Math.floor(Math.random() * materials.length)];
+  const model = { material: initialMaterial, entry: 0, opened: false, view: 'contents' };
+  const wanted = { ...model };
+  let running = false;
+  let runVersion = 0;
+  const activeAnimations = new Set();
+  turnLayer.inert = true;
+  const escape = value => String(value).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  const indexOfEntry = value => Math.max(0, Math.min(entries.length - 1, Number.isFinite(Number(value)) ? Math.trunc(Number(value)) : 0));
+  function entryHtml(index) {
+    const entry = entries[index];
+    const heading = `<span class="uf-running-title">${escape(entry.category)}</span><h2>${escape(entry.title).replace(/\n/g,'<br>')}</h2><span class="uf-section">${escape(entry.section)}</span>`;
+    if (entry.photos) return heading + '<div class="uf-photo-placeholders" aria-label="摄影排版占位"><button type="button" data-photo="0" aria-label="打开方幅作品占位"><span class="uf-photo-placeholder">6 × 6</span></button><button type="button" data-photo="1" aria-label="打开竖幅作品占位"><span class="uf-photo-placeholder">2 × 3</span></button></div><p class="uf-photo-caption">作品占位 · 点开查看画幅</p>';
+    if (entry.project) return heading + '<dl class="uf-project-summary"><div><dt>阶段</dt><dd>交互原型</dd></div><div><dt>技术</dt><dd>Astro · Go · Git</dd></div><div><dt>存储</dt><dd>本地 Markdown 与图片</dd></div></dl><button type="button" class="uf-project-button" data-project>查看项目</button>';
+    return heading + `<p>${escape(entry.body)}</p><div class="uf-code">${entry.code.map(line => `<span>${escape(line)}</span>`).join('')}</div>`;
+  }
+  function ghostHtml() {
+    return '<div class="uf-ghost-lines"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>';
+  }
+  function viewHtml(view,index) {
+    if (view !== 'contents') return entryHtml(index);
+    return '<span class="uf-running-title">CONTENTS / 技术 · 摄影 · 项目</span><h2>目录</h2><nav class="uf-index-list" aria-label="全部内容">' + entries.map((entry,i) => `<button type="button" data-entry="${i}"><i>${String(i + 1).padStart(2,'0')}</i><span>${escape(entry.title.replace(/\n/g,''))}</span></button>`).join('') + '</nav>';
+  }
+  function renderEntry(index,view = model.view) {
+    pageContent.innerHTML = viewHtml(view,index);
+    page.querySelector('.uf-page-number').textContent = view === 'contents' ? '目录' : String(index + 1).padStart(2,'0');
+    page.setAttribute('aria-label', view === 'contents' ? '全部内容目录' : entries[index].title.replace(/\n/g,''));
+    root.querySelectorAll('[data-entry]').forEach(button => {
+      const sectionIndex = index < 4 ? 0 : index;
+      const target = button.closest('.uf-index-list') ? index : sectionIndex;
+      if (view === 'entry' && Number(button.dataset.entry) === target) button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
+    root.querySelectorAll('[data-view="contents"]').forEach(button => button.setAttribute('aria-pressed', String(view === 'contents')));
+  }
+  function applyMaterial(id) {
+    model.material = id;
+    flight.dataset.skin = id;
+    flight.querySelector('.uf-cover-emblem').textContent = names[id];
+    currentLabel.textContent = titles[id];
+    choices.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.material === id)));
+    syncPreferencePanel();
+  }
+  function syncControls() {
+    destination.value = wanted.view === 'contents' ? 'contents' : String(wanted.entry);
+    previousButton.disabled = wanted.view === 'contents';
+    nextButton.disabled = wanted.view === 'entry' && wanted.entry === entries.length - 1;
+  }
+  function syncAccessibility() {
+    const single = settings.singlePage || root.getBoundingClientRect().width <= 570;
+    leftPage.inert = single || !model.opened;
+    leftPage.setAttribute('aria-hidden', String(single || !model.opened));
+    page.inert = !model.opened;
+    page.setAttribute('aria-hidden',String(!model.opened));
+  }
+  function restState() {
+    root.dataset.mode = model.opened ? 'reading' : 'cover';
+    flight.style.transform = '';
+    flight.style.opacity = '1';
+    anchor.style.transform = '';
+    leaf.style.transform = model.opened ? 'rotateY(-179.7deg)' : 'rotateY(0deg)';
+    spine.style.opacity = model.opened ? '0' : '1';
+    shadow.style.opacity = model.opened ? '1' : '.45';
+    sparks.style.opacity = '0';
+    turnLayer.replaceChildren();
+    choices.forEach(b => b.querySelector('.uf-mini').style.opacity = '');
+    status.textContent = model.opened ? (model.view === 'contents' ? '目录 · 选一篇开始阅读' : '正在阅读 · ' + entries[model.entry].section) : '封面 · 等待展开';
+    root.removeAttribute('aria-busy');
+    syncControls();
+    syncAccessibility();
+  }
+  function restore(snapshot, initial = false) {
+    if (running) return;
+    const data = snapshot?.privateContent ?? snapshot;
+    if (!preferenceFromStorage && data?.preferences?.remember === true && (data.preferences.mode === 'fixed' || data.preferences.mode === 'random')) {
+      Object.assign(preferences,data.preferences);
+      preferences.material = Object.hasOwn(titles,preferences.material) ? preferences.material : null;
+    }
+    if (preferences.remember && preferences.mode === 'fixed' && preferences.material) model.material = preferences.material;
+    if (data && Number.isInteger(data.entry)) model.entry = indexOfEntry(data.entry);
+    if (data && (data.view === 'entry' || data.view === 'contents')) model.view = data.view;
+    else if (data && Number.isInteger(data.entry)) model.view = 'entry';
+    if (data && typeof data.opened === 'boolean') model.opened = data.opened;
+    Object.assign(wanted,model);
+    applyMaterial(model.material);
+    renderEntry(model.entry);
+    restState();
+  }
+  function save() {
+    try {
+      window.openai?.setWidgetState?.({ modelContent: { bookMaterial: titles[model.material], reading: model.view === 'contents' ? '目录' : entries[model.entry].section, interaction: '目录、翻页、换书、摄影画幅与装帧偏好' }, privateContent: { entry: model.entry, opened: model.opened, view: model.view, preferences: { ...preferences } } })?.catch(() => {});
+    } catch (_) {}
+  }
+  function syncPreferencePanel() {
+    rememberInput.checked = preferences.remember;
+    preferenceMode.value = preferences.mode;
+    preferenceMode.disabled = !preferences.remember;
+    root.querySelectorAll('[data-pick-material]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.pickMaterial === model.material)));
+    preferenceStatus.textContent = !preferences.remember ? '当前选择仅用于本次浏览。' : !storageAvailable ? '此环境无法长期保存，当前选择仍然有效。' : preferences.mode === 'random' ? '已记住：每次来访随机一本。' : '已记住：' + titles[preferences.material ?? model.material] + '。';
+  }
+  function persistPreferences(notify = true) {
+    try {
+      if (preferences.remember) {
+        window.localStorage.setItem(preferenceKey, JSON.stringify({ version: 1, ...preferences }));
+      } else window.localStorage.removeItem(preferenceKey);
+      storageAvailable = true;
+    } catch (_) { storageAvailable = false; }
+    syncPreferencePanel();
+    if (notify) save();
+  }
+  function showDialog(dialog) {
+    if (dialog.open) return;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+    else dialog.setAttribute('open','');
+  }
+  function closeDialog(dialog) {
+    if (!dialog) return;
+    if (typeof dialog.close === 'function') dialog.close();
+    else dialog.removeAttribute('open');
+  }
+  function showPhoto(index) {
+    photoIndex = (Number(index) + photos.length) % photos.length;
+    const photo = photos[photoIndex];
+    const art = photoDialog.querySelector('.uf-photo-art');
+    art.dataset.photo = String(photoIndex);
+    art.style.setProperty('--uf-photo-ratio',photo.ratio);
+    art.style.maxWidth = photo.width;
+    art.querySelector('span').textContent = photo.label;
+    art.setAttribute('aria-label',photo.info);
+    photoDialog.querySelector('.uf-photo-info').textContent = photo.info;
+    photoDialog.querySelector('.uf-photo-counter').textContent = `${photoIndex + 1} / ${photos.length}`;
+    showDialog(photoDialog);
+  }
+  function checkVersion(token) {
+    if (token !== runVersion) throw new Error('animation-interrupted');
+  }
+  async function animate(element, keyframes, duration, extra = {}, token = runVersion) {
+    checkVersion(token);
+    const options = { duration: duration * settings.duration, easing: 'cubic-bezier(.4,0,.2,1)', fill: 'forwards', ...extra };
+    const a = element.animate(keyframes,options);
+    activeAnimations.add(a);
+    try {
+      await a.finished;
+      checkVersion(token);
+      const end = keyframes[keyframes.length - 1];
+      for (const [name,value] of Object.entries(end)) {
+        if (name === 'offset' || name === 'easing' || name === 'composite') continue;
+        element.style[name] = String(value);
+      }
+    } finally {
+      a.cancel();
+      activeAnimations.delete(a);
+    }
+  }
+  function measureSlot(id) {
+    const slot = choices.find(b => b.dataset.material === id).querySelector('.uf-mini').getBoundingClientRect();
+    const front = root.querySelector('.uf-cover-front').getBoundingClientRect();
+    return { x: slot.left + slot.width/2 - (front.left + front.width/2), y: slot.top + slot.height/2 - (front.top + front.height/2), s: slot.height / front.height };
+  }
+  const transform = (x,y,s,ry=0,rz=0) => `translate3d(${x}px,${y}px,0) scale(${s}) rotateY(${ry}deg) rotateZ(${rz}deg)`;
+  function flightFrames(p, incoming) {
+    const rest = { transform: transform(0,0,1), offset: incoming ? 1 : 0 };
+    const home = { transform: transform(p.x,p.y,p.s,-16,-2), offset: incoming ? 0 : 1 };
+    const arc = { transform: transform(p.x * .7 + (incoming ? 18 : -18), p.y * .48 - 38, incoming ? .67 : .6, incoming ? 15 : -12, incoming ? 7 : -8), offset: incoming ? .52 : .5 };
+    return incoming ? [home,arc,rest] : [rest,arc,home];
+  }
+  function dust() {
+    if (model.material !== 'magic' || motion.matches) return;
+    animate(sparks,[{opacity:0,transform:'translateY(16px)'},{opacity:.65,offset:.3},{opacity:0,transform:'translateY(-25px)'}],850).catch(() => {});
+  }
+  function readingTransform() {
+    return `translateX(${getComputedStyle(stage).getPropertyValue('--uf-anchor-x').trim() || '-50%'})`;
+  }
+  async function openBook(token, first) {
+    checkVersion(token);
+    root.dataset.mode = 'opening';
+    status.textContent = first ? '封面展开，书页落定' : '展开，回到原来的位置';
+    anchor.style.transform = 'translateX(-75%)';
+    leaf.style.transform = 'rotateY(0deg)';
+    dust();
+    const length = first ? 1250 : 450;
+    await Promise.all([
+      animate(leaf,[{transform:'rotateY(0deg)'},{transform:'rotateY(-35deg)',offset:.22},{transform:'rotateY(-154deg)',offset:.76},{transform:'rotateY(-179.7deg)'}],length,{},token),
+      animate(anchor,[{transform:'translateX(-75%)'},{transform:readingTransform()}],length,{},token),
+      animate(flight,[{transform:first ? 'translateY(10px) scale(.96) rotateZ(-2deg)' : transform(0,0,1)},{transform:transform(0,0,1)}],length,{},token),
+      animate(spine,[{opacity:1},{opacity:0}],length * .6,{},token),
+      animate(shadow,[{opacity:.3},{opacity:1}],length,{},token)
+    ]);
+    model.opened = true;
+  }
+  async function changeBook(token) {
+    const old = model.material;
+    root.dataset.mode = 'changing';
+    status.textContent = '合上当前书';
+    if (model.opened) {
+      dust();
+      await Promise.all([
+        animate(leaf,[{transform:'rotateY(-179.7deg)'},{transform:'rotateY(-90deg)',offset:.55},{transform:'rotateY(0deg)'}],340,{},token),
+        animate(anchor,[{transform:readingTransform()},{transform:'translateX(-75%)'}],340,{},token),
+        animate(spine,[{opacity:0},{opacity:1}],290,{},token),
+        animate(shadow,[{opacity:1},{opacity:.3}],340,{},token)
+      ]);
+    } else {
+      leaf.style.transform = 'rotateY(0deg)';
+      anchor.style.transform = 'translateX(-75%)';
+    }
+    checkVersion(token);
+    model.opened = false;
+    const outgoing = measureSlot(old);
+    status.textContent = '飞回书架';
+    await animate(flight,flightFrames(outgoing,false),480,{},token);
+    flight.style.opacity = '0';
+    choices.find(b => b.dataset.material === old).querySelector('.uf-mini').style.opacity = '1';
+    const id = wanted.material;
+    applyMaterial(id);
+    choices.find(b => b.dataset.material === id).querySelector('.uf-mini').style.opacity = '0';
+    flight.style.transform = '';
+    const incoming = measureSlot(id);
+    flight.style.transform = transform(incoming.x,incoming.y,incoming.s,-16,-2);
+    flight.style.opacity = '1';
+    status.textContent = '取出' + titles[id];
+    await animate(flight,flightFrames(incoming,true),540,{easing:'cubic-bezier(.25,.05,.2,1)'},token);
+    checkVersion(token);
+    if (wanted.opened) await openBook(token,false);
+  }
+  async function turnTo(index,token,view) {
+    root.dataset.mode = 'flipping';
+    const previous = model.view === 'contents' ? 0 : model.entry + 1;
+    const next = view === 'contents' ? 0 : index + 1;
+    const forward = next > previous;
+    const distance = Math.max(1,Math.abs(next - previous));
+    const count = Math.min(5,distance);
+    status.textContent = view === 'contents' ? '翻回目录' : distance === 1 ? '翻过一页' : '连续翻阅，停在目标页';
+    const source = viewHtml(model.view,model.entry);
+    const target = viewHtml(view,index);
+    const sheets = [];
+    for (let i = 0; i < count; i++) {
+      const sheet = document.createElement('div');
+      sheet.className = 'uf-turn-sheet';
+      sheet.style.zIndex = String(forward ? 30 - i : 30 + i);
+      const z = 1 + (forward ? count - i : i) * .3;
+      sheet.style.transform = `translateZ(${z}px) rotateY(${forward ? 0 : -179.7}deg)`;
+      const face = forward ? (i === 0 ? source : ghostHtml()) : (i === count - 1 ? target : ghostHtml());
+      sheet.innerHTML = `<div class="uf-turn-front uf-paper">${face}</div><div class="uf-turn-back uf-paper">${ghostHtml()}</div>`;
+      turnLayer.appendChild(sheet);
+      sheets.push(sheet);
+    }
+    if (forward) renderEntry(index,view);
+    await Promise.all(sheets.map((sheet,i) => {
+      const z = 1 + (forward ? count - i : i) * .3;
+      const start = forward ? 0 : -179.7;
+      const finish = forward ? -179.7 : 0;
+      return animate(sheet,[
+        {transform:`translateZ(${z}px) rotateY(${start}deg) skewY(0deg) scaleX(1)`},
+        {transform:`translateZ(${z + 4}px) rotateY(-87deg) skewY(${forward ? -1.5 : 1.5}deg) scaleX(.96)`,offset:.48},
+        {transform:`translateZ(${z}px) rotateY(${finish}deg) skewY(0deg) scaleX(1)`}
+      ],distance === 1 ? 370 : 340,{delay:i * 62 * settings.duration,easing:'cubic-bezier(.28,.04,.24,1)'},token);
+    }));
+    checkVersion(token);
+    model.entry = index;
+    model.view = view;
+    renderEntry(index);
+    turnLayer.replaceChildren();
+  }
+  function snapToWanted() {
+    Object.assign(model,wanted);
+    applyMaterial(model.material);
+    renderEntry(model.entry);
+    restState();
+  }
+  async function pump() {
+    syncControls();
+    if (running) return;
+    if (motion.matches || typeof flight.animate !== 'function') {
+      snapToWanted();
+      save();
+      return;
+    }
+    running = true;
+    const token = ++runVersion;
+    root.setAttribute('aria-busy','true');
+    try {
+      while (model.material !== wanted.material || model.opened !== wanted.opened || model.entry !== wanted.entry || model.view !== wanted.view) {
+        checkVersion(token);
+        if (model.material !== wanted.material) await changeBook(token);
+        else if (!model.opened && wanted.opened) await openBook(token,true);
+        else if (model.entry !== wanted.entry || model.view !== wanted.view) {
+          if (model.opened) await turnTo(wanted.entry,token,wanted.view);
+          else { model.entry = wanted.entry; model.view = wanted.view; renderEntry(model.entry); }
+        }
+      }
+    } catch (error) {
+      if (token === runVersion) snapToWanted();
+    } finally {
+      if (token === runVersion) {
+        running = false;
+        restState();
+        save();
+      }
+    }
+  }
+  function requestEntry(index) {
+    wanted.entry = indexOfEntry(index);
+    wanted.view = 'entry';
+    wanted.opened = true;
+    pump();
+  }
+  function requestContents() {
+    wanted.view = 'contents';
+    wanted.opened = true;
+    pump();
+  }
+  function requestMaterial(id) {
+    if (!Object.hasOwn(titles,id)) return;
+    wanted.material = id;
+    wanted.opened = true;
+    if (preferences.remember && preferences.mode === 'fixed') {
+      preferences.material = id;
+      persistPreferences(false);
+    }
+    pump();
+  }
+  choices.forEach(button => button.addEventListener('click', () => requestMaterial(button.dataset.material)));
+  openButton.addEventListener('click', () => { wanted.opened = true; pump(); });
+  previousButton.addEventListener('click', () => wanted.entry === 0 ? requestContents() : requestEntry(wanted.entry - 1));
+  nextButton.addEventListener('click', () => requestEntry(wanted.view === 'contents' ? 0 : wanted.entry + 1));
+  destination.addEventListener('change', () => destination.value === 'contents' ? requestContents() : requestEntry(destination.value));
+  root.addEventListener('click',event => {
+    const button = event.target.closest?.('button');
+    if (!button || !root.contains(button)) return;
+    if (button.hasAttribute('data-entry')) requestEntry(button.dataset.entry);
+    else if (button.dataset.view === 'contents') requestContents();
+    else if (button.hasAttribute('data-photo')) showPhoto(button.dataset.photo);
+    else if (button.hasAttribute('data-project')) showDialog(projectDialog);
+    else if (button.hasAttribute('data-close-dialog')) closeDialog(button.closest('dialog'));
+    else if (button.hasAttribute('data-pick-material')) {
+      closeDialog(appearanceDialog);
+      requestMaterial(button.dataset.pickMaterial);
+    }
+  });
+  root.querySelector('.uf-appearance-trigger').addEventListener('click', () => { syncPreferencePanel(); showDialog(appearanceDialog); });
+  root.querySelector('.uf-random-book').addEventListener('click', () => {
+    const candidates = materials.filter(id => id !== wanted.material);
+    closeDialog(appearanceDialog);
+    requestMaterial(candidates[Math.floor(Math.random() * candidates.length)]);
+  });
+  rememberInput.addEventListener('change', () => {
+    preferences.remember = rememberInput.checked;
+    preferences.material = wanted.material;
+    persistPreferences();
+  });
+  preferenceMode.addEventListener('change', () => {
+    preferences.mode = preferenceMode.value === 'random' ? 'random' : 'fixed';
+    preferences.material = wanted.material;
+    persistPreferences();
+  });
+  root.querySelector('.uf-photo-prev').addEventListener('click', () => showPhoto(photoIndex - 1));
+  root.querySelector('.uf-photo-next').addEventListener('click', () => showPhoto(photoIndex + 1));
+  photoDialog.addEventListener('keydown', event => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      showPhoto(photoIndex + (event.key === 'ArrowLeft' ? -1 : 1));
+    }
+  });
+  [appearanceDialog,photoDialog,projectDialog].forEach(dialog => dialog.addEventListener('click', event => {
+    if (event.target === dialog) {
+      const rect = dialog.getBoundingClientRect();
+      if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) closeDialog(dialog);
+    }
+  }));
+  function interruptForResize() {
+    if (!running) { syncAccessibility(); return; }
+    runVersion++;
+    activeAnimations.forEach(a => a.cancel());
+    activeAnimations.clear();
+    running = false;
+    snapToWanted();
+  }
+  restore(window.openai?.widgetState,true);
+  window.addEventListener('openai:set_globals', e => restore(e.detail?.globals?.widgetState));
+  let width = root.getBoundingClientRect().width;
+  if (typeof ResizeObserver === 'function') {
+    const observer = new ResizeObserver(records => {
+      const updated = records[0]?.contentRect.width ?? width;
+      if (Math.abs(updated - width) > 1) { width = updated; interruptForResize(); }
+    });
+    observer.observe(root);
+  } else window.addEventListener('resize', interruptForResize);
+  motion.addEventListener('change', () => { if (motion.matches) interruptForResize(); });
+  if (globalThis.Tweak) {
+    const tweak = new Tweak({ container: root, onChange: () => {
+      root.dataset.single = String(settings.singlePage);
+      interruptForResize();
+    } });
+    tweak.addSlider(settings,'duration',{label:'动效时长倍率',min:.7,max:1.5,step:.1});
+    tweak.addToggle(settings,'singlePage',{label:'预览手机单页'});
+  }
+})();
+</script>

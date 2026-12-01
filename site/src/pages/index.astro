@@ -1,0 +1,11 @@
+---
+import Layout from '../layouts/Layout.astro';
+import EntryList from '../components/EntryList.astro';
+import PhotoList from '../components/PhotoList.astro';
+import {entries,base,t} from '../lib/content';
+const all=await entries(),writing=all.filter(e=>e.data.kind!=='photo'),photos=all.filter(e=>e.data.kind==='photo');
+---
+<Layout><section class="intro"><h1>{t('Changxin 的个人博客','Changxin’s personal blog')}</h1><p>{t('技术实践、摄影，以及正在做的项目。','Notes on technology, photographs and ongoing projects.')}</p></section>
+<section><div class="section-label"><h2>{t('最近文章','Recent writing')}</h2><a href={`${base}/posts/`}>{t('全部文章','All writing')} ↗</a></div><EntryList items={writing.slice(0,10)}/></section>
+{photos.length>0&&<section class="home-photos"><div class="section-label"><h2>{t('最近摄影','Recent photography')}</h2><a href={`${base}/photos/`}>{t('全部摄影','All photography')} ↗</a></div><PhotoList items={photos.slice(0,4)}/></section>}
+</Layout>

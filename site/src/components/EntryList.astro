@@ -1,0 +1,5 @@
+---
+import {link,base,date,t,tagName,projectLink} from '../lib/content';
+const {items,empty=t('这里还没有发布内容。','Nothing published yet.')}=Astro.props;
+---
+{items.length?<ol class="entry-list">{items.map(e=><li class="entry"><time datetime={e.data.publishedAt||e.data.createdAt}>{date(e.data.publishedAt||e.data.createdAt)}</time><div><h2><a href={link(e)}>{e.data.title}</a></h2>{e.data.summary&&<p>{e.data.summary}</p>}<div class="tags">{e.data.tags.map((tag,i)=><a href={i===0&&e.data.kind!=='photo'?projectLink(tag):`${base}/tags/${encodeURIComponent(tag)}/`}>{i===0?'':'#'}{tagName(e,tag)}</a>)}</div></div></li>)}</ol>:<p class="empty">{empty}</p>}

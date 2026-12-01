@@ -1,0 +1,22 @@
+---
+import {render} from 'astro:content';
+import 'katex/dist/katex.min.css';
+import Layout from '../../layouts/Layout.astro';
+import {renderEnglish} from '../../lib/markdown';
+import {entries,link,section,base,rootBase,kindLabel,date,t,lang,projectLink,tagName} from '../../lib/content';
+export async function getStaticPaths(){return (await entries()).map(entry=>({params:{section:section[entry.data.kind],slug:entry.data.slug},props:{entry}}))}
+const {entry}=Astro.props,d=entry.data;
+const original=await render(entry);
+const english=lang==='en'&&d.english?.body?await renderEnglish(d.english.body):null;
+const headings=english?.metadata.headings||original.headings;
+const related=(await entries()).filter(e=>e.data.id!==d.id&&e.data.tags[0]&&e.data.tags[0]===d.tags[0]).slice(0,3);
+const photoText=(p,key)=>lang==='en'?(p[key+'En']||p[key]||''):(p[key]||'');
+---
+<Layout title={d.title} description={d.summary} cover={d.cover} article><article class="reading"><header class="article-header"><a class="eyebrow" href={`${base}/${d.kind==='photo'?'photos':'posts'}/`}>{kindLabel[d.kind]}</a><h1>{d.title}</h1><div class="meta"><time datetime={d.publishedAt||d.createdAt}>{date(d.publishedAt||d.createdAt)}</time>{d.updatedAt&&date(d.updatedAt)!==date(d.publishedAt||d.createdAt)&&<> · {t('更新于','Updated')} <time datetime={d.updatedAt}>{date(d.updatedAt)}</time></>}</div>{d.summary&&<p class="article-summary">{d.summary}</p>}<div class="tags">{d.tags.map((tag,i)=><a href={i===0&&d.kind!=='photo'?projectLink(tag):`${base}/tags/${encodeURIComponent(tag)}/`}>{i===0?'':'#'}{tagName(entry,tag)}</a>)}</div></header>
+{lang==='en'&&!d.english?.body&&entry.body?.trim()&&<p class="translation-note">An English translation is not available yet. The original text is shown below.</p>}
+{headings.length>1&&<details class="toc"><summary>{t('文章目录','On this page')}</summary><nav aria-label={t('文章目录','Table of contents')}>{headings.filter(h=>h.depth<4).map(h=><a class:list={{sub:h.depth===3}} href={`#${h.slug}`}>{h.text}</a>)}</nav></details>}
+{english?<div class="prose" set:html={english.code}/>:<div class="prose"><original.Content/></div>}
+{d.gallery?.length>0&&<div class="gallery">{d.gallery.map(p=><figure><a href={`${rootBase}/media/${p.asset}`} target="_blank" rel="noopener" aria-label={`${t('查看大图','View full image')}: ${photoText(p,'alt')||photoText(p,'caption')}`}><img src={`${rootBase}/media/${p.asset}`} alt={String(photoText(p,'alt')||photoText(p,'caption'))} loading="lazy" decoding="async"/></a><figcaption>{[photoText(p,'caption'),p.camera,p.lens,p.film,p.exposure].filter(Boolean).join(' · ')}</figcaption></figure>)}</div>}
+{d.project&&<section class="article-end"><h2>{t('相关链接','Links')}</h2><p class="meta">{d.project.stack?.join(' / ')}</p>{d.project.source&&<a href={d.project.source} rel="noopener">{t('源码','Source')} ↗</a>} {d.project.demo&&<a href={d.project.demo} rel="noopener">{t('在线演示','Live demo')} ↗</a>}</section>}
+{related.length>0&&<aside class="related"><h2>{t('同一项目的文章','More from this project')}</h2>{related.map(e=><p><a href={link(e)}>{e.data.title}</a></p>)}</aside>}
+<div class="article-end"><a class="eyebrow" href={`${base}/${d.kind==='photo'?'photos':'posts'}/`}>← {d.kind==='photo'?t('全部摄影','All photography'):t('全部文章','All writing')}</a></div></article></Layout>

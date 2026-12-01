@@ -1,0 +1,30 @@
+---
+import '../styles/global.css';
+import {base,rootBase,lang,t} from '../lib/content';
+const {title,description=t('Changxin 的个人博客，记录技术、摄影和项目。','Changxin’s personal blog about technology, photography and ongoing projects.'),cover,article=false}=Astro.props;
+const preview=process.env.PREVIEW_BUILD==='true';
+const path=Astro.url.pathname.slice(base.length)||'/';
+const switchPath=(path==='/404/'||path==='/404.html')?'/404.html':path;
+const alternate=rootBase+(lang==='zh'?'/en':'')+switchPath;
+const canonical=new URL(Astro.url.pathname,Astro.site);
+const nav=[['/posts/',t('文章','Writing')],['/photos/',t('摄影','Photography')],['/projects/',t('项目','Projects')],['/about/',t('关于','About')]];
+---
+<!doctype html><html lang={lang==='en'?'en':'zh-CN'}><head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width"/><title>{title?`${title} · unfold.here`:'unfold.here'}</title>
+<meta name="description" content={description}/><meta name="color-scheme" content="light dark"/><link rel="canonical" href={canonical}/>
+<link rel="alternate" hreflang={lang==='en'?'zh-CN':'en'} href={new URL(alternate,Astro.site)}/><link rel="alternate" hreflang={lang==='en'?'en':'zh-CN'} href={canonical}/>
+<link rel="icon" href={`${rootBase}/favicon.svg`} type="image/svg+xml"/><link rel="alternate" type="application/rss+xml" title="Unfold RSS" href={`${base}/rss.xml`}/>
+<meta property="og:site_name" content="unfold.here"/><meta property="og:title" content={title||'unfold.here'}/><meta property="og:description" content={description}/><meta property="og:type" content={article?'article':'website'}/><meta property="og:url" content={canonical}/>
+{cover&&<meta property="og:image" content={new URL(`${rootBase}/media/${cover}`,Astro.site)}/>}
+{preview&&<meta name="robots" content="noindex,nofollow"/>}
+<script is:inline>try{const t=localStorage.getItem('unfold-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
+</head><body><a class="skip" href="#main">{t('跳至正文','Skip to content')}</a>
+<header class="site-header"><a class="brand" href={`${base}/`}>unfold<span>.</span>here</a><nav aria-label={t('主导航','Main navigation')}>{nav.map(([url,label])=><a href={`${base}${url}`} aria-current={path.startsWith(url)?'page':undefined}>{label}</a>)}</nav><div class="utilities"><a href={`${base}/search/`}>{t('搜索','Search')}</a><a href={alternate} lang={lang==='zh'?'en':'zh-CN'} aria-label={t('切换至英文','Switch to Chinese')}>{t('EN','中文')}</a><button id="theme" type="button" aria-label={t('切换明暗主题','Toggle light and dark theme')}>◐</button></div></header>
+{preview&&<div class="preview-banner">{t('草稿预览 · 仅登录后可见','Draft preview · Sign-in required')}</div>}
+<main id="main"><slot/></main><footer class="site-footer"><span>© {new Date().getFullYear()} Changxin</span><div><a href={`${base}/rss.xml`}>RSS</a><a href={`${base}/sitemap.xml`}>{t('站点地图','Sitemap')}</a></div></footer>
+<script>
+document.getElementById('theme')?.addEventListener('click',()=>{const dark=document.documentElement.dataset.theme?document.documentElement.dataset.theme==='dark':matchMedia('(prefers-color-scheme:dark)').matches;const next=dark?'light':'dark';document.documentElement.dataset.theme=next;try{localStorage.setItem('unfold-theme',next)}catch{}});
+const en=document.documentElement.lang==='en';
+document.querySelectorAll('pre').forEach(pre=>{const code=pre.querySelector('code');if(!code)return;const wrapper=document.createElement('div');wrapper.className='code-block';pre.before(wrapper);wrapper.append(pre);const b=document.createElement('button');b.type='button';b.className='copy-code';b.textContent=en?'Copy':'复制';wrapper.append(b);b.onclick=async()=>{try{await navigator.clipboard.writeText(code.textContent||'');b.textContent=en?'Copied':'已复制'}catch{b.textContent=en?'Select to copy':'请选择复制'}setTimeout(()=>b.textContent=en?'Copy':'复制',1800)}});
+document.querySelectorAll<HTMLImageElement>('.prose img').forEach(img=>{img.loading='lazy';img.decoding='async'});
+</script></body></html>

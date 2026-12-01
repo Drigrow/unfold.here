@@ -1,0 +1,8 @@
+---
+import Layout from '../../../layouts/Layout.astro';
+import EntryList from '../../../components/EntryList.astro';
+import {entries,base,t,tagName} from '../../../lib/content';
+export async function getStaticPaths(){const all=(await entries()).filter(e=>e.data.kind!=='photo');return [...new Set(all.map(e=>e.data.tags[0]).filter(Boolean))].map(tag=>({params:{tag},props:{tag}}))}
+const {tag}=Astro.props,all=(await entries()).filter(e=>e.data.kind!=='photo'&&e.data.tags[0]===tag);
+---
+<Layout title={tagName(all[0],tag)}><a class="eyebrow" href={`${base}/projects/`}>← {t('全部项目','All projects')}</a><h1>{tagName(all[0],tag)}</h1><p class="page-description">{all.length} {t('篇相关文章','related articles')}</p><EntryList items={all}/></Layout>

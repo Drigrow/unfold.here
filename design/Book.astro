@@ -1,0 +1,27 @@
+---
+import template from '../book/shell.html?raw';
+import readerStyles from '../book/reader.css?raw';
+import { entries, link, base } from '../lib/content';
+const { initialId = '' } = Astro.props;
+const all = await entries();
+const data = all.map(entry => ({
+  id: entry.data.id, title: entry.data.title,
+  section: entry.data.kind === 'post' ? '技术笔记' : entry.data.kind === 'photo' ? '胶片与摄影' : '项目',
+  category: entry.data.tags.join(' / ') || 'UNFOLD.HERE',
+  body: entry.data.summary, kind: entry.data.kind, href: link(entry),
+}));
+const serialized = JSON.stringify(data).replace(/</g, '\\u003c');
+const escape = (value: string) => value.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]!));
+const config = JSON.stringify({initialId, homeHref:`${base}/`, homeTitle:'unfold.here'}).replace(/</g,'\\u003c');
+const directory = `<span class="uf-running-title">CONTENTS</span><h2>目录</h2><nav class="uf-index-list" aria-label="全部内容">${data.map((entry,i)=>`<a href="${escape(entry.href)}" data-entry="${i}"><i>${String(i+1).padStart(2,'0')}</i><span>${escape(entry.title)}</span></a>`).join('')}</nav>`;
+const body = initialId ? await Astro.slots.render('default') : directory;
+const html = template
+  .replace('/* UNFOLD_READER_CSS */', () => readerStyles)
+  .replace('<!-- UNFOLD_CONTENT_DATA -->', () => `<script type="application/json" data-book-entries>${serialized}</script><script type="application/json" data-book-config>${config}</script>`)
+  .replace('<!-- UNFOLD_INITIAL_BODY -->', () => body)
+  .replace('<!-- UNFOLD_READER_SCRIPT -->', () => `<script src="${base}/book-reader.js"></script>`)
+  .replaceAll('__UNFOLD_ASSET_BASE__', base)
+  .replace('data-mode="cover"', initialId ? 'data-mode="reading"' : 'data-mode="cover"');
+---
+{all.length > 0 ? <Fragment set:html={html}/> : <section class="empty-book"><h1>故事尚未展开。</h1><p>第一篇内容发布后，它会出现在这本书里。</p></section>}
+<style>.empty-book{padding:80px 30px;background:var(--paper);text-align:center;border-radius:6px}.empty-book h1{font:36px Georgia,"Songti SC",serif}</style>

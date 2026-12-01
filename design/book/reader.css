@@ -1,0 +1,57 @@
+/* Local material atlas: leather, binding cloth, ivory paper, recycled stock. */
+#unfold-bookshelf { --uf-materials: url('__UNFOLD_ASSET_BASE__/textures/book-materials.webp'); --uf-page-w:min(470px,calc((100cqw - 76px)/2)); }
+#unfold-bookshelf [data-skin="magic"] { --uf-cover:#173126; --uf-cover-deep:#0a1e17; --uf-cover-position:0 0; --uf-paper-position:0 100%; --uf-paper:#f3ecdc; --uf-paper-ink:#292e29; }
+#unfold-bookshelf [data-skin="linen"] { --uf-cover-position:100% 0; --uf-paper-position:0 100%; --uf-paper:#f8f4e9; --uf-paper-ink:#283139; }
+#unfold-bookshelf [data-skin="pulp"] { --uf-cover-position:100% 100%; --uf-paper-position:100% 100%; --uf-paper:#e9e1cf; --uf-paper-ink:#302e29; }
+#unfold-bookshelf .uf-cover-front, #unfold-bookshelf .uf-mini,
+#unfold-bookshelf [data-skin="linen"] .uf-cover-front, #unfold-bookshelf .uf-mini[data-skin="linen"],
+#unfold-bookshelf [data-skin="pulp"] .uf-cover-front, #unfold-bookshelf .uf-mini[data-skin="pulp"] {
+  background-color:var(--uf-cover); background-image:linear-gradient(90deg,#0009,transparent 7%,#ffffff12 9%,transparent 12%,transparent 95%,#0003),var(--uf-materials);
+  background-size:100% 100%,200% 200%; background-position:0 0,var(--uf-cover-position); background-blend-mode:normal,multiply;
+}
+#unfold-bookshelf .uf-paper, #unfold-bookshelf [data-skin="pulp"] .uf-paper {
+  background-image:var(--uf-materials); background-size:200% 200%; background-position:var(--uf-paper-position); background-blend-mode:soft-light;
+}
+#unfold-bookshelf .uf-right-page, #unfold-bookshelf .uf-cover-inside, #unfold-bookshelf .uf-turn-front, #unfold-bookshelf .uf-turn-back {
+  background-image:linear-gradient(90deg,#211a142b,transparent 10%,transparent 95%,#211a1409),var(--uf-materials);
+  background-size:100% 100%,200% 200%; background-position:0 0,var(--uf-paper-position); background-blend-mode:multiply,soft-light;
+}
+#unfold-bookshelf .uf-cover-inside { background-image:linear-gradient(270deg,#211a142b,transparent 12%),var(--uf-materials); }
+#unfold-bookshelf .uf-stage { --uf-page-h:clamp(480px,75svh,740px);height:calc(var(--uf-book-top) + var(--uf-page-h) + 42px); }
+#unfold-bookshelf .uf-book { transform:rotateX(3deg); }
+#unfold-bookshelf .uf-book-shadow { top:calc(var(--uf-book-top) + var(--uf-page-h) + 10px); }
+#unfold-bookshelf .uf-right-page { padding:26px 25px 34px 30px; }
+#unfold-bookshelf .uf-page-content { height:100%;overflow:auto;scrollbar-width:thin;scrollbar-color:#7c76634d transparent;overflow-wrap:anywhere; padding-right:8px; }
+#unfold-bookshelf .uf-page-content:focus-visible { outline:1px solid var(--uf-paper-edge);outline-offset:5px; }
+#unfold-bookshelf .uf-index-list { max-height:none; }
+#unfold-bookshelf .uf-index-list a { display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #4b514222;text-decoration:none;color:inherit;align-items:baseline;line-height:1.6; }
+#unfold-bookshelf .uf-index-list i { opacity:.55;font:13px Georgia,serif; }
+#unfold-bookshelf .uf-article { font-size:16px;line-height:1.9; }
+#unfold-bookshelf .uf-article h1 { font:500 clamp(25px,3cqw,34px)/1.4 Georgia,"Songti SC",serif;margin:18px 0; }
+#unfold-bookshelf .uf-article h2 { font:600 22px/1.5 Georgia,"Songti SC",serif;margin:1.7em 0 .6em; }
+#unfold-bookshelf .uf-article h3 { font-size:18px;line-height:1.5;margin:1.5em 0 .5em; }
+#unfold-bookshelf .uf-article p { font-size:16px;line-height:1.9;margin:0 0 1.1em; }
+#unfold-bookshelf .uf-article .meta { font-size:12px;color:inherit;opacity:.65; }
+#unfold-bookshelf .uf-article pre { max-width:100%;overflow:auto;white-space:pre;padding:16px;font:13px/1.7 Consolas,monospace;border-radius:2px; }
+#unfold-bookshelf .uf-article :not(pre)>code { font-size:.88em;background:#60605012;padding:2px 4px; }
+#unfold-bookshelf .uf-article img { max-width:100%;height:auto;display:block; }
+#unfold-bookshelf .uf-article figure { margin:22px 0; }
+#unfold-bookshelf .uf-article figcaption { font-size:12px;opacity:.7; }
+#unfold-bookshelf .uf-article table { display:block;overflow:auto;max-width:100%;border-collapse:collapse;white-space:nowrap;font-size:14px; }
+#unfold-bookshelf .uf-article th,#unfold-bookshelf .uf-article td { padding:7px 12px;border-bottom:1px solid #605b4930;text-align:left; }
+#unfold-bookshelf .uf-article blockquote { margin:20px 0;padding-left:16px;border-left:2px solid #7c765b66; }
+#unfold-bookshelf .uf-article a { color:inherit;text-underline-offset:4px; }
+#unfold-bookshelf .uf-article-toc { margin:22px 0;font-size:14px; }
+#unfold-bookshelf .uf-article-toc nav { padding:10px 0; }
+#unfold-bookshelf .uf-article-toc a { display:block;line-height:1.7;margin:8px 0; }
+#unfold-bookshelf .uf-turn-snapshot { height:100%;overflow:hidden;overflow-wrap:anywhere; }
+#unfold-bookshelf .uf-turn-snapshot .uf-article { pointer-events:none; }
+#unfold-bookshelf .uf-copy-code { color:inherit;background:transparent;border:1px solid #70685144;padding:5px 10px;font-size:12px;min-height:36px;display:block;margin:6px 0 20px auto; }
+@container(max-width:570px) {
+  #unfold-bookshelf .uf-stage { --uf-page-w:calc(100cqw - 44px);--uf-page-h:clamp(460px,76svh,700px);--uf-anchor-x:-75%;height:calc(var(--uf-book-top) + var(--uf-page-h) + 42px); }
+  #unfold-bookshelf .uf-right-page { padding:22px 18px 32px 22px; }
+  #unfold-bookshelf .uf-turn-front { padding:22px 18px 32px 22px; }
+  #unfold-bookshelf .uf-jump-label { gap:6px;min-width:0; }
+  #unfold-bookshelf .uf-navigation { padding-left:16px;padding-right:16px;gap:6px; }
+  #unfold-bookshelf .uf-navigation button { padding:8px;white-space:nowrap; }
+}
