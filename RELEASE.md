@@ -1,5 +1,21 @@
 # Flat frontend and server lifecycle
 
+## Changes — 2026-12-03
+
+- Added independent Chinese and English labels for tags and projects. AI suggestions prefer existing labels; missing-language hints support manual, per-tag AI or bulk AI completion. Saving preserves the current labels without requesting AI, and single-language tags remain publishable.
+- Reconciled worker credential loading and dependency lockfile repairs with the Windows deployment, cache, backup and sticky-layout improvements.
+- Cached installed frontend dependencies by package/lockfile, Node/npm version and platform, keeping each publication's source, text and media isolated. Ordinary publications no longer run npm installation. Concurrent cold builds share an installer lock; failed installs never become reusable caches.
+- Limited the legacy `npm install` fallback to lockfile synchronization errors and lowered the managed worker's CPU priority with `Nice=10` and `CPUWeight=20`.
+- Excluded rebuildable worker caches from server backup archives and their free-space estimates.
+- Made the sticky sidebar and anchor navigation reserve the notification banner's measured height, including wrapping and window resizing. Long notifications scroll within a bounded area; mobile content navigation remains collapsible.
+- Made new Linux installations install the build runtime and enable the systemd worker by default. External builds are an explicit `--without-worker` option; updates retain the recorded choice.
+- Shared Python 3.11+ discovery/bootstrap across lifecycle scripts, used the selected interpreter in the worker unit, and added a worker heartbeat check to setup/update health verification.
+- Updated bilingual offline recovery instructions and deployment documentation for existing installations.
+
+Windows snapshot validation: 24 deployment/cache regression tests and 5 editor tests passed. Two real Go/Python/Astro publications reused a dependency cache seeded from the installed development packages, preserving both languages, private drafts, and per-release media isolation without registry access. Real Chrome checks covered desktop banner/sidebar geometry, wrapped notifications, resizing, anchor navigation, and a 390 px mobile layout in dark mode. The deployment heartbeat check also passed against a disposable Go service and a real Python worker. Actual apt installation and systemd execution require a Linux host; this workspace is Windows.
+
+Merged Linux validation: 30 Python tests, 12 admin regression tests, the full Go suite with real bilingual Astro publication/preview integration, shell syntax checks and setup dry-run passed. Two real worker publications passed; the first installed dependencies and the second reused the same installed-package cache. This merged run did not execute production apt/systemd operations or browser visual checks.
+
 ## Changes — 2026-12-02
 
 - Refined the flat frontend with system-font typography, a blue accent, clearer article lists, original-ratio photography frames, and shared admin styling. Both language builds remain available.

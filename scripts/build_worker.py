@@ -4,33 +4,44 @@ import hashlib
 import json
 import os
 import pathlib
+import shlex
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.error
+from urllib.parse import urlsplit
 
 from build_runner import request
+from file_lock import acquire_lock
 
 
-def acquire_lock(path, message):
-    """Keep an exclusive lock until the returned handle is closed."""
-    handle = open(path, 'a+b')
-    if not handle.seek(0, os.SEEK_END):
-        handle.write(b'0')
-        handle.flush()
-    handle.seek(0)
-    try:
-        if os.name == 'nt':
-            import msvcrt
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError as error:
-        handle.close()
-        raise RuntimeError(message) from error
-    return handle
+def load_environment(server, env_file=None):
+    """Read managed credentials as data, preserving explicit environment values."""
+    if env_file is None and os.environ.get('ADMIN_TOKEN'):
+        return
+    path = pathlib.Path(env_file or '/etc/unfold/unfold.env')
+    if env_file is None and not path.exists():
+        return
+    values = {}
+    for line in path.read_text(encoding='utf-8').splitlines():
+        key, separator, value = line.strip().partition('=')
+        if separator and key in {'ADMIN_TOKEN', 'SITE_URL', 'PUBLIC_ORIGIN', 'LISTEN'}:
+            parts = shlex.split(value, comments=True)
+            if len(parts) > 1:
+                raise ValueError(f'Invalid {key} in {path}')
+            values[key] = parts[0] if parts else ''
+    if env_file is None:
+        # Never send automatically discovered credentials to an unrelated server.
+        target = urlsplit(server)
+        listen = values.get('LISTEN', '')
+        local = target.scheme == 'http' and target.hostname in {'127.0.0.1', 'localhost', '::1'} and str(target.port or 80) == listen.rsplit(':', 1)[-1]
+        if server.rstrip('/') != values.get('PUBLIC_ORIGIN', '').rstrip('/') and not local:
+            return
+    for key in ('ADMIN_TOKEN', 'SITE_URL'):
+        value = values.get(key) or (values.get('PUBLIC_ORIGIN') if key == 'SITE_URL' else '')
+        if value and not os.environ.get(key):
+            os.environ[key] = value
 
 
 def lock_worker(server):
@@ -42,12 +53,18 @@ def lock_worker(server):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--server', required=True)
+    parser.add_argument('--env-file', help='Read credentials from a configuration file; matching local installations are detected automatically')
     parser.add_argument('--interval', type=float, default=5)
     parser.add_argument('--once', action='store_true', help='Process the current queue then exit')
     parser.add_argument('--use-local-deps', action='store_true', help='Use the development checkout’s installed Node dependencies')
     args = parser.parse_args()
+    try:
+        load_environment(args.server, args.env_file)
+    except (OSError, ValueError) as error:
+        parser.error(f'Cannot load worker configuration: {error}')
     if not os.environ.get('ADMIN_TOKEN'):
-        parser.error('ADMIN_TOKEN is required')
+        parser.error('Set ADMIN_TOKEN and SITE_URL, or use --env-file /etc/unfold/unfold.env. '
+                     'For a managed server, run: sudo bash /opt/unfold/current/update.sh --configure-only --with-worker')
     lock = lock_worker(args.server)
     runner = pathlib.Path(__file__).with_name('build_runner.py')
     heartbeat_supported = True

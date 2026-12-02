@@ -35,6 +35,11 @@ type Translation struct {
 	Body    string   `json:"body"`
 	Tags    []string `json:"tags,omitempty"`
 }
+type TagLabel struct {
+	Key string `json:"key"`
+	Zh  string `json:"zh,omitempty"`
+	En  string `json:"en,omitempty"`
+}
 type Document struct {
 	ID          string           `json:"id"`
 	Revision    string           `json:"revision"`
@@ -45,6 +50,7 @@ type Document struct {
 	Body        string           `json:"body"`
 	English     *Translation     `json:"english,omitempty"`
 	Tags        []string         `json:"tags"`
+	TagLabels   []TagLabel       `json:"tagLabels,omitempty"`
 	Category    string           `json:"category,omitempty"`
 	Cover       string           `json:"cover,omitempty"`
 	Gallery     []map[string]any `json:"gallery,omitempty"`
@@ -227,6 +233,22 @@ func validate(d Document) error {
 	for _, label := range append(append([]string{}, d.Tags...), d.Category) {
 		if len(label) > 120 || strings.ContainsAny(label, "/\\?#%") || strings.ContainsAny(label, "\r\n") {
 			return errors.New("category and tags must be short labels without URL separators")
+		}
+	}
+	keys := map[string]bool{}
+	for _, key := range d.Tags {
+		keys[key] = true
+	}
+	seen := map[string]bool{}
+	for _, label := range d.TagLabels {
+		if !keys[label.Key] || seen[label.Key] || (strings.TrimSpace(label.Zh) == "" && strings.TrimSpace(label.En) == "") {
+			return errors.New("tag labels must match a tag and include at least one language")
+		}
+		seen[label.Key] = true
+		for _, text := range []string{label.Zh, label.En} {
+			if len(text) > 120 || strings.ContainsAny(text, "/\\?#%\r\n") {
+				return errors.New("tag labels must be short labels without URL separators")
+			}
 		}
 	}
 	return nil

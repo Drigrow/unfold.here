@@ -117,6 +117,32 @@ $('provider-form').onsubmit = action(async () => {
   notice(T('AI 服务已保存：' + provider.model, 'AI provider saved: ' + provider.model));
 });
 $('provider-remove').onclick=action(async()=>{if(!selectedProvider||!confirm(T('确定删除这个服务配置？','Delete this provider configuration?')))return;const next=providers.providers.filter(p=>p.id!==selectedProvider);providers=await api('/api/ai/settings',{method:'PUT',body:JSON.stringify({providers:next,active:next[0]?.id||''})});selectedProvider=providers.active;renderProviders();providerFields(selectedProvider)});
+async function completeTagTranslations(onlyKey) {
+  const status = $('ai-tag-status');
+  if (pending) throw Error(T('请等图片上传完成。', 'Wait for image uploads to finish.'));
+  const keys = onlyKey ? tags().filter(key=>key===onlyKey) : tags();
+  status.textContent = T('正在补全标签译名…', 'Completing tag translations…');
+  let completed = 0;
+  try {
+    for (const source of ['zh','en']) {
+      const target = source === 'zh' ? 'en' : 'zh';
+      const missing = keys.filter(key=>{const pair=tagLabelsFor(key);return pair[source]&&!pair[target]});
+      if (!missing.length) continue;
+      const originals = missing.map(key=>tagLabelsFor(key)[source]);
+      const result = await api('/api/ai/generate', {
+        method:'POST', body:JSON.stringify({task:'translate_tags', sourceLanguage:source, tags:originals})
+      });
+      if (result.tags?.length !== missing.length) throw Error('AI tag translation is incomplete');
+      missing.forEach((key,i)=>{const pair=tagLabelsFor(key);if(!pair[target]&&pair[source]===originals[i]){pair[target]=result.tags[i];completed++}});
+    }
+    status.textContent = completed ? T('译名已补全，检查后保存草稿。', 'Translations completed. Review and save the draft.') : T('所选标签已填写中英文。', 'Selected tags already have both languages.');
+  } catch (error) {
+    status.textContent = friendly(error);
+  } finally {
+    if(completed)changed();
+    renderTagTranslations();
+  }
+}
 async function generate(task) {
   const translating = task === 'translate';
   const status = $(translating ? 'ai-translation-status' : 'ai-tag-status');
@@ -131,7 +157,7 @@ async function generate(task) {
   const targetName = contentLanguageName(target);
   const {title = '', summary = '', body = ''} = texts[source];
   const note = translating ? '' : $('ai-note').value.trim();
-  if (![title, summary, body, note].some(value => value.trim())) {
+  if (![title, summary, body, note].some(value => value.trim()) && (translating || (!tagCatalog.size && !tags().length))) {
     status.textContent = translating
       ? T('先填写要翻译的内容。', 'Add some text to translate first.')
       : T('先写一点文章内容，或填写建议要求。', 'Add some article text or guidance first.');
@@ -149,12 +175,13 @@ async function generate(task) {
   status.textContent = translating
     ? T('正在翻译成' + targetName + '…', 'Translating to ' + targetName + '…')
     : T('正在建议项目与标签…', 'Generating project and tag suggestions…');
+  const sourceTags = translating ? [] : tags();
   try {
     const result = await api('/api/ai/generate', {
       method: 'POST',
       body: JSON.stringify({
         task, sourceLanguage: source, title, summary, body,
-        tags: translating ? [] : source === 'en' && englishTags.length ? englishTags : tags(),
+        tags: sourceTags,
         instruction: note
       })
     });
@@ -170,7 +197,9 @@ async function generate(task) {
     } else {
       $('project-name').value = result.tags[0] || '';
       $('tags').value = result.tags.slice(1).join(', ');
-      status.textContent = T('建议已填入上方，可以直接修改。', 'Suggestions are filled in above and ready to edit.');
+      result.tags.forEach(key=>tagLabelsFor(key,source));
+      renderTagTranslations();
+      status.textContent = T('建议已填入上方，可以直接修改。译名可在标签语言中补全。', 'Suggestions are ready to edit. Complete missing translations under Tag languages.');
     }
     changed();
   } catch (error) {

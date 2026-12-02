@@ -34,7 +34,7 @@ export async function GET() {
       return {
         title: e.data.title,
         summary: e.data.summary,
-        tags: [...e.data.tags, ...(e.data.english?.tags || [])],
+        tags: [...new Set([...e.data.tags, ...(e.data.english?.tags || []), ...(e.data.tagLabels || []).flatMap(tag => [tag.zh, tag.en])].filter(Boolean))],
         url: link(e),
         body: plainBody,
         imageText: [...imageNames, ...galleryText].join(' '),

@@ -14,5 +14,5 @@ export const kindLabel={post:t('文章','Article'),photo:t('摄影','Photography
 export const link=(entry:{data:{kind:keyof typeof section,slug:string}})=>`${base}/${section[entry.data.kind]}/${entry.data.slug}/`;
 export const date=(value:string)=>value.slice(0,10);
 export const projectLink=(tag:string)=>`${base}/projects/topic/${encodeURIComponent(tag)}/`;
-export function tagName(entry:any,tag:string){const index=entry.data.tags.indexOf(tag);return lang==='en'?(entry.data.english?.tags?.[index]||tag):tag}
+export function tagName(entry:any,tag:string){const labels=entry.data.tagLabels?.find((label:any)=>label.key===tag);if(labels)return labels[lang]||labels[lang==='zh'?'en':'zh']||tag;const index=entry.data.tags.indexOf(tag);return lang==='en'?(entry.data.english?.tags?.[index]||tag):tag}
 export async function entries(){const all=await getCollection('entries');return all.map(e=>({...e,data:{...e.data,title:lang==='en'?(e.data.english?.title||e.data.title):(e.data.title||e.data.english?.title||''),summary:lang==='en'?(e.data.english?.summary||e.data.summary):(e.data.summary||e.data.english?.summary||'')}})).sort((a,b)=>(b.data.publishedAt||b.data.createdAt).localeCompare(a.data.publishedAt||a.data.createdAt))}

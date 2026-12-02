@@ -201,6 +201,25 @@ class DeploymentTests(unittest.TestCase):
         self.assertIn('Wants=network-online.target unfold-worker.service', service)
         self.assertIn('PartOf=unfold.service', worker)
         self.assertIn('ExecStart="/usr/bin/python3.11" -u ', worker)
+        self.assertIn('UNFOLD_BUILD_CACHE=/var/lib/unfold/worker-cache/builds', worker)
+        self.assertIn('Nice=10', worker)
+        self.assertIn('CPUWeight=20', worker)
         self.assertIn('--server http://127.0.0.1:8080', worker)
+
+    def test_backup_keeps_content_and_configuration_without_build_caches(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            manager = self.make_manager(Path(temporary)); data = Path(manager.state['data'])
+            for name in ['content', 'media', 'worker-cache', 'jobs', 'releases']:
+                (data / name).mkdir()
+                (data / name / 'sentinel').write_bytes(b'private' if name in {'content', 'media'} else b'x' * (2 * 1024**2))
+            with patch.object(deploy.shutil, 'disk_usage', return_value=SimpleNamespace(free=64 * 1024**2 + 1024)):
+                archive = manager.backup()
+            with tarfile.open(archive) as backup:
+                names = backup.getnames()
+                self.assertIn('data/content/sentinel', names)
+                self.assertIn('data/media/sentinel', names)
+                self.assertIn('config/unfold.env', names)
+                for name in ['worker-cache', 'jobs', 'releases']:
+                    self.assertFalse(any(path.startswith('data/' + name) for path in names))
 
 if __name__ == '__main__': unittest.main()

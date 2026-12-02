@@ -4,6 +4,7 @@ Set ADMIN_TOKEN, SITE_URL in the environment. Requires Node 22+, npm and Python 
 """
 import argparse, io, json, os, pathlib, shutil, subprocess, tempfile, urllib.request, zipfile
 from urllib.parse import urlsplit
+from build_cache import prepare_dependencies
 
 def run_build(command, site, environment):
     result = subprocess.run(command, cwd=site, env=environment, stdout=subprocess.PIPE,
@@ -28,14 +29,15 @@ def main():
     project=pathlib.Path(__file__).resolve().parents[1]
     try:
         payload=request(args.server,f'/api/jobs/{args.job}/snapshot')
-        parent = None
         if args.use_local_deps:
             if not (project/'site/node_modules/astro/package.json').is_file():
                 raise RuntimeError('Local Astro dependencies are missing. Run npm ci in site/ before starting Unfold.')
             # Node resolves dependencies in ancestor directories. This keeps job inputs
             # separate while avoiding an npm download on every local publish.
             parent = project/'site/.astro/local-builds'
-            parent.mkdir(parents=True, exist_ok=True)
+        else:
+            parent = prepare_dependencies(project/'site', run_build) / 'jobs'
+        parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix='unfold-build-', dir=parent) as temporary:
             root=pathlib.Path(temporary);snapshot=root/'snapshot';snapshot.mkdir();output=root/'dist'
             with zipfile.ZipFile(io.BytesIO(payload)) as archive:
@@ -57,13 +59,6 @@ def main():
             environment={**os.environ,'CONTENT_SNAPSHOT':str(snapshot/'content'),'BUILD_OUTPUT':str(output),'BUILD_CACHE':str(root/'astro-cache'),'SITE_URL':os.environ.get('SITE_URL',args.server),'BASE_PATH':base,'PREVIEW_BUILD':str(job['kind']=='preview').lower()}
             if (snapshot/'site.json').is_file():
                 environment['SITE_SETTINGS_PATH']=str(snapshot/'site.json')
-            if not args.use_local_deps:
-                npm=shutil.which('npm.cmd' if os.name=='nt' else 'npm')
-                if not npm:raise RuntimeError('npm not installed')
-                try:
-                    run_build([npm,'ci','--no-fund','--no-audit'],site,environment)
-                except RuntimeError:
-                    run_build([npm,'install','--no-save','--no-fund','--no-audit'],site,environment)
             run_build(['node','scripts/build.mjs'],site,environment)
             (output/'release.json').write_text(json.dumps({'jobId':args.job}),encoding='utf-8')
             artifact=io.BytesIO()

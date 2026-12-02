@@ -1,7 +1,7 @@
 const $=id=>document.getElementById(id);
 let ui='zh';try{ui=localStorage.getItem('unfold-admin-language')==='en'?'en':'zh'}catch{}
 const T=(zh,en)=>ui==='en'?en:zh;
-let current=null,state={},language='zh',texts={zh:{},en:{}},dirty=false,busy=false,pending=0,photos=[],cover='',items=[],polling,englishTags=[];
+let current=null,state={},language='zh',texts={zh:{},en:{}},dirty=false,busy=false,pending=0,photos=[],cover='',items=[],polling;
 let latestJobs = null;
 let operation = null;
 let jobsPage = 1;
@@ -82,7 +82,16 @@ function showSaveState() {
   $('state').textContent = savedAt ? label + ' · ' + savedAt : label;
 }
 
-const notice=text=>$('message').textContent=text;
+function syncNoticeOffset() {
+  document.documentElement.style.setProperty('--notice-height', $('message').getBoundingClientRect().height + 'px');
+}
+const noticeObserver = typeof ResizeObserver === 'function' ? new ResizeObserver(syncNoticeOffset) : null;
+noticeObserver?.observe($('message'));
+addEventListener('resize', syncNoticeOffset);
+function notice(text) {
+  $('message').textContent = text;
+  syncNoticeOffset();
+}
 function changed(){dirty=true;showSaveState();renderEditorMetrics()}
 function capture(){texts[language]={title:$('title').value,summary:$('summary').value,body:$('body').value}}
 function kind(){return document.querySelector('[name="kind"]:checked')?.value||'post'}
@@ -90,7 +99,6 @@ function showKind() {
   const isPhoto = kind() === 'photo';
   $('album-section').hidden = !isPhoto;
   $('article-group').hidden = isPhoto;
-  $('project-en-row').hidden = language !== 'en' || isPhoto;
   $('tag-assistant').hidden = isPhoto;
 }
 function contentLanguageName(locale) {
@@ -118,14 +126,15 @@ function showText() {
     'Translate this title, summary and body into the ' + target + ' draft.'
   );
   showKind();
+  renderTagTranslations();
   preview();
   renderEditorMetrics();
   renderOperation();
 }
 function localize(){document.documentElement.lang=ui==='en'?'en':'zh-CN';document.querySelectorAll('[data-i18n]').forEach(e=>{e.dataset.zh??=e.textContent;e.textContent=ui==='en'?(AdminWords[e.dataset.i18n]||e.dataset.zh):e.dataset.zh});document.querySelectorAll('[data-placeholder]').forEach(e=>{e.dataset.zhPlaceholder??=e.getAttribute('placeholder')||({findEntry:'查找文章或相册',titlePlaceholder:'给这篇内容起个标题',summaryPlaceholder:'用一两句话介绍这篇内容',projectExample:'例如：OpenWrt、Maxwell 摄影复刻',tagsExample:'例如：校园网，路由器',bodyPlaceholder:'直接写正文，或粘贴已有文字。图片可直接 Ctrl+V 粘贴或拖进来。'}[e.dataset.placeholder]||'');e.placeholder=ui==='en'?(AdminWords[e.dataset.placeholder]||e.dataset.zhPlaceholder):e.dataset.zhPlaceholder});$('ui-zh').setAttribute('aria-pressed',String(ui==='zh'));$('ui-en').setAttribute('aria-pressed',String(ui==='en'));$('view-site').href=ui==='en'?'/en/':'/';document.title='Unfold · '+T('内容管理','Content manager');syncTheme();showText();renderPhotos();renderCover();renderItems();showSaveState()}
-function friendly(error){const text=error.message||String(error);const aiErrors=[['configure an AI provider first','请先配置 AI 服务。','Configure an AI provider first.'],['AI provider connection failed','无法连接模型服务或请求超时，请检查服务地址。','The provider could not be reached or timed out. Check its URL.'],['AI output is not valid JSON','模型没有返回有效 JSON，请开启 JSON 输出或换一个模型。','The model did not return valid JSON. Enable JSON output or choose another model.'],['AI translation is incomplete','模型返回的翻译不完整，原文已保留。','The translation is incomplete. Your original text was kept.'],['AI translation dropped an image','模型遗漏了图片引用，原文已保留。','The model dropped an image reference. Your original text was kept.'],['invalid provider URL or model','请填写完整的 http/https 服务地址和模型名称。','Enter a complete http/https provider URL and model ID.'],['AI output was truncated','模型输出被截断，请分段翻译或调整模型设置。','The model output was truncated. Translate a shorter passage or adjust the model.'],['AI did not return usable tags','模型没有生成有效标签，请补充项目描述后重试。','The model returned no usable tags. Add a project description and retry.']];for(const [key,zh,en] of aiErrors)if(text.includes(key))return T(zh,en);if(text.includes('AI provider returned HTTP'))return T('模型服务返回错误，请检查密钥、模型名称，以及 JSON 输出开关。','The provider returned an error. Check the key, model ID and JSON output setting.')+' '+text.match(/HTTP \d+/)?.[0];if(text.includes('invalid token'))return T('访问密钥不正确。','Incorrect access key.');if(text.includes('401'))return T('请重新登录。','Please sign in again.');if(text.includes('draft changed'))return T('内容在别处被修改，请重新打开后保存。','This entry changed elsewhere. Reopen it before saving.');if(text.includes('invalid slug'))return T('网址可留空；自定义时使用小写字母、数字和短横线。','Leave the address blank, or use lowercase letters, numbers and hyphens.');if(text.includes('URL separators'))return T('项目名和标签请去掉 /、#、? 等符号。','Remove /, #, ? and similar separators from tags.');return text}
+function friendly(error){const text=error.message||String(error);const aiErrors=[['configure an AI provider first','请先配置 AI 服务。','Configure an AI provider first.'],['AI provider connection failed','无法连接模型服务或请求超时，请检查服务地址。','The provider could not be reached or timed out. Check its URL.'],['AI output is not valid JSON','模型没有返回有效 JSON，请开启 JSON 输出或换一个模型。','The model did not return valid JSON. Enable JSON output or choose another model.'],['AI tag translation is incomplete','模型返回的标签译文不完整，标签已保留。','The tag translation is incomplete. Your tags were kept.'],['AI translation is incomplete','模型返回的翻译不完整，原文已保留。','The translation is incomplete. Your original text was kept.'],['AI translation dropped an image','模型遗漏了图片引用，原文已保留。','The model dropped an image reference. Your original text was kept.'],['invalid provider URL or model','请填写完整的 http/https 服务地址和模型名称。','Enter a complete http/https provider URL and model ID.'],['AI output was truncated','模型输出被截断，请分段翻译或调整模型设置。','The model output was truncated. Translate a shorter passage or adjust the model.'],['AI did not return usable tags','模型没有生成有效标签，请补充项目描述后重试。','The model returned no usable tags. Add a project description and retry.']];for(const [key,zh,en] of aiErrors)if(text.includes(key))return T(zh,en);if(text.includes('AI provider returned HTTP'))return T('模型服务返回错误，请检查密钥、模型名称，以及 JSON 输出开关。','The provider returned an error. Check the key, model ID and JSON output setting.')+' '+text.match(/HTTP \d+/)?.[0];if(text.includes('invalid token'))return T('访问密钥不正确。','Incorrect access key.');if(text.includes('401'))return T('请重新登录。','Please sign in again.');if(text.includes('draft changed'))return T('内容在别处被修改，请重新打开后保存。','This entry changed elsewhere. Reopen it before saving.');if(text.includes('invalid slug'))return T('网址可留空；自定义时使用小写字母、数字和短横线。','Leave the address blank, or use lowercase letters, numbers and hyphens.');if(text.includes('URL separators'))return T('项目名和标签请去掉 /、#、? 等符号。','Remove /, #, ? and similar separators from tags.');return text}
 async function api(path,options={}){const r=await fetch(path,{...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...options.headers}});const raw=await r.text();let value;try{value=JSON.parse(raw)}catch{value={error:raw}}if(!r.ok)throw Error(r.status+': '+(value.error||T('请求失败','Request failed')));return value}
-function syncButtons(){document.querySelectorAll('.action-bar button, .entry-list button, #create').forEach(b=>b.disabled=busy||pending>0)}
+function syncButtons(){document.querySelectorAll('.action-bar button, .entry-list button, #create, #tag-translations button').forEach(b=>b.disabled=busy||pending>0);$('complete-tags').disabled=busy||pending>0||!missingTagLabels().length}
 function action(fn){return async event=>{event?.preventDefault();if(busy)return;busy=true;$('editor').inert=true;syncButtons();try{await fn(event)}catch(error){notice(friendly(error))}finally{busy=false;$('editor').inert=false;syncButtons()}}}
 function maySwitch(){if(pending){notice(T('请等图片上传完成。','Wait for image uploads to finish.'));return false}return !dirty||confirm(T('当前修改尚未保存，确定切换内容？','Discard unsaved changes and switch entries?'))}
 function button(label,fn){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b}
@@ -204,16 +213,45 @@ async function list() {
   const timestamp = ({document, state}) => Date.parse(savedTime(document, state)) || 0;
   items.sort((a, b) => timestamp(b) - timestamp(a));
   renderItems();
-  $('project-options').replaceChildren();
-  for (const tag of new Set(items.filter(e => e.document.kind !== 'photo').map(e => e.document.tags?.[0]).filter(Boolean))) {
-    const option = document.createElement('option');
-    option.value = tag;
-    $('project-options').append(option);
-  }
+  updateTagCatalog();
 }
-function fill(d,s={}){if(!d.id||d.id!==current?.id)$('ai-note').value='';$('ai-tag-status').textContent='';$('ai-translation-status').textContent='';current=d;state=s;englishTags=[...(d.english?.tags||[])];texts={zh:{title:d.title||'',summary:d.summary||'',body:d.body||''},en:{title:d.english?.title||'',summary:d.english?.summary||'',body:d.english?.body||''}};language='zh';photos=(d.gallery||[]).map(p=>({...p}));cover=d.cover||'';$('slug').value=d.slug||'';$('slug').disabled=!!d.publishedAt;document.querySelector('[name="kind"][value="'+(d.kind==='photo'?'photo':'post')+'"]').checked=true;document.querySelectorAll('[name="kind"]').forEach(e=>e.disabled=!!d.publishedAt);$('project-name').value=d.tags?.[0]||'';$('project-name-en').value=d.english?.tags?.[0]||'';$('tags').value=(d.tags||[]).slice(1).join(', ');$('source-url').value=d.project?.source||'';$('demo-url').value=d.project?.demo||'';$('stack').value=(d.project?.stack||[]).join(', ');$('revisions').replaceChildren();dirty=false;showSaveState();$('withdraw').hidden=!state.published;showText();renderPhotos();renderCover()}
-function tags(){return [...new Set([$('project-name').value.trim(),...$('tags').value.split(/[,，]/).map(s=>s.trim())].filter(Boolean))]}
-async function save({announce = true} = {}){if(pending)throw Error(T('请等图片上传完成。','Wait for uploads to finish.'));capture();if(!$('editor').reportValidity())throw Error(T('请检查网址或链接格式。','Check the page address and URL fields.'));const labels=tags(),d={...current,title:texts.zh.title.trim(),summary:texts.zh.summary,body:texts.zh.body,slug:$('slug').value.trim(),kind:current?.publishedAt?current.kind:kind(),tags:labels,cover,gallery:photos.map(p=>({...p}))};if(texts.en.title||texts.en.summary||texts.en.body||$('project-name-en').value)d.english={...texts.en,tags:labels.map((tag,i)=>i===0?($('project-name-en').value.trim()||tag):(englishTags[i]||tag))};else delete d.english;const project={...(current?.project||{})};for(const [id,key] of [['source-url','source'],['demo-url','demo']]){if($(id).value.trim())project[key]=$(id).value.trim();else delete project[key]}project.stack=$('stack').value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);if(project.source||project.demo||project.stack.length)d.project=project;else delete d.project;const saved=await api('/api/entries'+(current?.id?'/'+current.id:''),{method:current?.id?'PUT':'POST',body:JSON.stringify(current?.id?{document:d,expectedRevision:current.revision}:d)});const selected=language;fill(saved,state);language=selected;showText();await list();state=items.find(item=>item.document.id===saved.id)?.state||state;showSaveState();if(announce)notice(T('草稿已保存。','Draft saved.'));return saved}
+function fill(d,s={}){if(!d.id||d.id!==current?.id)$('ai-note').value='';$('ai-tag-status').textContent='';$('ai-translation-status').textContent='';current=d;state=s;tagPairs=new Map((d.tags||[]).map((key,i)=>[key,documentTagLabels(d,key,i)]));texts={zh:{title:d.title||'',summary:d.summary||'',body:d.body||''},en:{title:d.english?.title||'',summary:d.english?.summary||'',body:d.english?.body||''}};language='zh';photos=(d.gallery||[]).map(p=>({...p}));cover=d.cover||'';$('slug').value=d.slug||'';$('slug').disabled=!!d.publishedAt;document.querySelector('[name="kind"][value="'+(d.kind==='photo'?'photo':'post')+'"]').checked=true;document.querySelectorAll('[name="kind"]').forEach(e=>e.disabled=!!d.publishedAt);$('project-name').value=d.tags?.[0]||'';$('tags').value=(d.tags||[]).slice(1).join(', ');$('source-url').value=d.project?.source||'';$('demo-url').value=d.project?.demo||'';$('stack').value=(d.project?.stack||[]).join(', ');$('revisions').replaceChildren();dirty=false;showSaveState();$('withdraw').hidden=!state.published;showText();renderPhotos();renderCover()}
+function tags(){return [...new Set([$('project-name').value.trim(),...$('tags').value.split(/[,，]/).map(s=>s.trim())].filter(Boolean).map(canonicalTag))]}
+async function save({announce = true} = {}) {
+  if (pending) throw Error(T('请等图片上传完成。', 'Wait for uploads to finish.'));
+  capture();
+  if (!$('editor').reportValidity()) throw Error(T('请检查网址或链接格式。', 'Check the page address and URL fields.'));
+  const labels = tags();
+  const labelPairs = labels.map(key=>({key,...tagLabelsFor(key)}));
+  if(labelPairs.some(tag=>!tag.zh&&!tag.en))throw Error(T('每个标签至少填写一种语言。','Give each tag at least one language label.'));
+  const d = {...current, title:texts.zh.title.trim(), summary:texts.zh.summary, body:texts.zh.body,
+    slug:$('slug').value.trim(), kind:current?.publishedAt ? current.kind : kind(), tags:labels, tagLabels:labelPairs,
+    cover, gallery:photos.map(p => ({...p}))};
+  const translated = labelPairs.map(tag=>tag.en);
+  if (texts.en.title || texts.en.summary || texts.en.body || translated.some(Boolean)) d.english = {...texts.en, tags:translated};
+  else delete d.english;
+  const project = {...(current?.project || {})};
+  for (const [id, key] of [['source-url','source'], ['demo-url','demo']]) {
+    if ($(id).value.trim()) project[key] = $(id).value.trim();
+    else delete project[key];
+  }
+  project.stack = $('stack').value.split(/[,，]/).map(s => s.trim()).filter(Boolean);
+  if (project.source || project.demo || project.stack.length) d.project = project;
+  else delete d.project;
+  const saved = await api('/api/entries' + (current?.id ? '/' + current.id : ''), {
+    method:current?.id ? 'PUT' : 'POST',
+    body:JSON.stringify(current?.id ? {document:d, expectedRevision:current.revision} : d)
+  });
+  const selected = language;
+  fill(saved, state);
+  language = selected;
+  showText();
+  await list();
+  state = items.find(item => item.document.id === saved.id)?.state || state;
+  showSaveState();
+  if (announce) notice(T('草稿已保存。', 'Draft saved.'));
+  return saved;
+}
 function photoInput(parent,label,value,set,example=''){const l=document.createElement('label'),s=document.createElement('span'),i=document.createElement('input');s.textContent=label;i.value=value||'';i.placeholder=example;i.oninput=()=>{set(i.value);changed()};l.append(s,i);parent.append(l)}
 function renderPhotos(){$('gallery').replaceChildren();photos.forEach((p,index)=>{const card=document.createElement('article');card.className='album-card';const img=document.createElement('img');img.src='/api/media/'+p.asset;img.alt=p.alt||p.caption||'';const info=document.createElement('div'),controls=document.createElement('div');controls.className='controls';controls.append(button(cover===p.asset?T('当前封面','Current cover'):T('设为封面','Use as cover'),()=>{cover=p.asset;renderCover();renderPhotos();changed()}),button(T('上移','Move up'),()=>{if(index){[photos[index-1],photos[index]]=[photos[index],photos[index-1]];renderPhotos();changed()}}),button(T('下移','Move down'),()=>{if(index<photos.length-1){[photos[index+1],photos[index]]=[photos[index],photos[index+1]];renderPhotos();changed()}}),button(T('移除','Remove'),()=>{photos.splice(index,1);renderPhotos();changed()}));info.append(controls);const suffix=language==='en'?'En':'';photoInput(info,T('照片说明（选填）','Caption (optional)'),p['caption'+suffix],v=>p['caption'+suffix]=v,T('这张照片拍了什么？','What is in this photo?'));photoInput(info,T('图片描述（选填，供读屏使用）','Image description (optional, for screen readers)'),p['alt'+suffix],v=>p['alt'+suffix]=v);const details=document.createElement('details'),summary=document.createElement('summary'),fields=document.createElement('div');summary.textContent=T('拍摄信息（选填）','Camera details (optional)');fields.className='field-grid';details.append(summary,fields);for(const [key,zh,en,example] of [['camera','相机','Camera','Seagull 4B-1'],['lens','镜头','Lens','75 mm'],['film','胶卷／感光度','Film / ISO','Kodak Gold 200'],['exposure','曝光参数','Exposure','f/8 · 1/125 s']])photoInput(fields,T(zh,en),p[key],v=>p[key]=v,example);info.append(details);card.append(img,info);$('gallery').append(card)})}
 function renderCover(){$('cover-preview').replaceChildren();if(!cover)return;const img=document.createElement('img');img.src='/api/media/'+cover;img.alt=T('封面','Cover');$('cover-preview').append(img,button(T('移除','Remove'),()=>{cover='';renderCover();renderPhotos();changed()}))}
@@ -416,7 +454,7 @@ function workerRecovery() {
   const local = ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
   return local
     ? T('请检查 start_local.py 是否还在运行，重启后会自动继续。', 'Check if start_local.py is running; restart it to resume.')
-    : T('请启动构建助手：python scripts/build_worker.py --server ' + location.origin, 'Start builder: python scripts/build_worker.py --server ' + location.origin);
+    : T('服务器部署：在服务器运行 sudo bash /opt/unfold/current/update.sh --configure-only --with-worker，自动安装依赖并启动构建助手。外置构建请按部署指南启动。', 'Server installation: run sudo bash /opt/unfold/current/update.sh --configure-only --with-worker on the server to install dependencies and start the builder. For an external builder, follow the deployment guide.');
 }
 function workerState(worker) {
   if (!worker) return 'unknown';
@@ -647,7 +685,7 @@ async function enter() {
     if (!cfg.initialized) $('site-dialog')?.showModal?.();
   }
 }
-$('login').onsubmit=action(async()=>{await api('/api/login',{method:'POST',body:JSON.stringify({token:$('login').elements.token.value})});$('login').reset();await enter()});$('editor').onsubmit=action(save);$('create').onclick=()=>{if(maySwitch()){fill({kind:'post',tags:[],body:''});renderItems();focusEditor()}};$('entry-search').oninput=renderItems;
+$('login').onsubmit=action(async()=>{await api('/api/login',{method:'POST',body:JSON.stringify({token:$('login').elements.token.value})});$('login').reset();await enter()});$('editor').onsubmit=action(save);$('project-name').oninput=renderTagTranslations;$('tags').oninput=renderTagTranslations;$('complete-tags').onclick=action(()=>completeTagTranslations());$('create').onclick=()=>{if(maySwitch()){fill({kind:'post',tags:[],body:''});renderItems();focusEditor()}};$('entry-search').oninput=renderItems;
 $('editor').addEventListener('input',event=>{if(event.target.id==='show-preview'||event.target.id==='upload-hq')return;changed();if(['title','summary','body'].includes(event.target.id)){capture();preview()}});
 for(const locale of ['zh','en']){$('ui-'+locale).onclick=()=>{capture();ui=locale;try{localStorage.setItem('unfold-admin-language',ui)}catch{}localize();if(!$('workspace').hidden)refresh().catch(()=>{})};$('edit-'+locale).onclick=()=>{capture();language=locale;showText();renderPhotos()}}
 document.querySelectorAll('[name="kind"]').forEach(r=>r.onchange=()=>{showKind();changed()});$('show-preview').onchange=()=>{$('live-preview').hidden=!$('show-preview').checked;document.querySelector('.editor-body').classList.toggle('single',!$('show-preview').checked)};

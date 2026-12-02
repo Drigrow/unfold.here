@@ -6,17 +6,17 @@ A bilingual personal blog with an Astro static frontend, a lightweight Go admin 
 
 Chinese and English pages are built together. Writing includes technical notes and project updates; the Projects page groups articles by their first tag. Photography has its own album view. The editor supports visual photo management, clipboard image uploads, live Markdown previews, and optional BYOK translation and tag suggestions.
 
-Start with the [writing and publishing guide](USAGE.md). Historical book animations are kept under `design/` and are excluded from the public build.
+Start with the [writing and publishing guide](USAGE.md). Planned improvements are tracked in [TODO.md](TODO.md). Historical book animations are kept under `design/` and are excluded from the public build.
 
 ## Requirements
 
 | Environment | Requirements |
 | --- | --- |
 | Serving host | Compiled Go binary, Git and local disk; choose direct IP:port or a reverse proxy |
-| Build machine | Node.js 22.12+, npm, and Python 3.11+ |
+| Build runtime (on the server by default, or on a separate computer) | Node.js 22.12+, npm, and Python 3.11+ |
 | Building the Go service | Go 1.22+ |
 
-The Go service uses only the standard library. Astro builds run on a development computer or CI, keeping Node.js off the serving host. The target is a single-core host with 512 MB RAM and around 5 GB disk; 256 MB operation has not been measured on hardware.
+The Go service and Python build scripts use only their standard libraries. Linux setup installs the build runtime and runs Astro builds on the server by default. For a small serving host, choose `--without-worker` and build on a separate computer or CI. The serving target is a single-core host with 512 MB RAM and around 5 GB disk; 256 MB operation has not been measured on hardware.
 
 ## Local setup
 
@@ -68,15 +68,17 @@ The homepage introduction is in `site/src/pages/index.astro`, the about page is 
 
 The private content Git repository is the authoritative source. Saving creates an immutable Markdown revision and updates its draft pointer. Publishing selects a revision and creates a fixed snapshot; later draft edits cannot change it.
 
-The build worker polls every five seconds, processes one task at a time, installs locked npm dependencies in an isolated copy, builds both languages, and uploads a release ZIP. The Go service validates and installs the artifact, then switches the live release pointer. A failed build keeps the previous release online and can be retried from the admin. Pending jobs remain queued while the worker is offline.
+The build worker polls every five seconds, processes one task at a time, reuses installed frontend dependencies, builds both languages, and uploads a release ZIP. Dependencies are installed once per package manifest, lockfile, Node/npm version and platform. Each publication still uses a fresh source/content/media workspace. The Go service validates and installs the artifact, then switches the live release pointer. A failed build keeps the previous release online and can be retried from the admin. Pending jobs remain queued while the worker is offline.
 
-Run exactly one worker per site. Duplicate workers are prevented on the same computer. Temporary builds require npm registry access; the npm download cache is reused.
+Run exactly one worker per site. Duplicate workers are prevented on the same computer. npm registry access is required for the first dependency installation or after dependencies/toolchains change; ordinary article and photo updates reuse the installed packages. The managed worker stores them under `DATA_DIR/worker-cache/builds` and runs at a lower CPU priority than the serving process. External workers default to `~/.cache/unfold`; set `UNFOLD_BUILD_CACHE` to choose another cache directory. Stop the worker before removing its dependency cache to reclaim disk space; the next build reinstalls it.
 
 ```sh
-python scripts/build_worker.py --server https://unfold.here
+export ADMIN_TOKEN='replace-with-the-server-access-key'
+export SITE_URL=https://unfold.here
+python3 scripts/build_worker.py --server https://unfold.here
 ```
 
-Set `ADMIN_TOKEN` to the server's token and `SITE_URL=https://unfold.here` in the worker environment. Use `--once` to process the current queue and exit, or run a specific job:
+Replace the key placeholder with the server's access key. On Windows, use PowerShell's `$env:ADMIN_TOKEN` and `$env:SITE_URL`, and `python` instead of `python3`. On a managed server, enable persistent automatic builds with `sudo bash /opt/unfold/current/update.sh --configure-only --with-worker`; this installs Node and loads the existing credentials. Manual workers automatically read `/etc/unfold/unfold.env` for the matching site or local service; use `--env-file PATH` for a custom configuration. Explicit environment values take precedence. Use `--once` to process the current queue and exit, or run a specific job:
 
 ```sh
 python scripts/build_runner.py --server https://unfold.here --job JOB_ID
@@ -88,9 +90,11 @@ Workers can run on a development computer, another server, or CI. No external CI
 
 Open AI settings in the admin and add an OpenAI-compatible provider with a base URL, model ID, and your API key. Multiple provider configurations are supported. Enable JSON output when the model supports it; disable it if the provider rejects `response_format`.
 
-The translation button fills the other language's title, summary, body, and tags. Tag suggestions use the current text and an optional natural-language instruction; the first suggestion becomes the project. Results stay in the draft for review and are never saved or published automatically.
+Each tag has independent Chinese and English labels under Tag languages. Missing labels are marked in the admin; fill them manually, use the per-tag AI button, or complete all missing labels with AI. Saving keeps the current labels without making an AI request. Public pages use their own language when available and otherwise show the existing label. Tag suggestions prefer relevant existing projects and tags and can also reference article text when written.
 
-Keys are stored only in `DATA_DIR/settings/ai.json`, are not returned to the browser, and are excluded from content Git history and content backup ZIPs. Restore AI settings separately after restoring a content-only backup. Text is sent to the selected provider only when an AI action is requested.
+The translation button fills the other language's title, summary and body. Tag suggestions use the current text and an optional natural-language instruction; the first suggestion becomes the project. Results stay in the draft for review and are never saved or published automatically.
+
+Keys are stored only in `DATA_DIR/settings/ai.json`, are not returned to the browser, and are excluded from content Git history and content backup ZIPs. Restore AI settings separately after restoring a content-only backup. Article text or tag labels are sent only when the corresponding AI button is clicked.
 
 ## Linux deployment
 
@@ -110,7 +114,9 @@ sudo bash setup.sh --mode direct --origin http://203.0.113.10:8080
 sudo bash setup.sh --mode caddy --domain blog.example.com
 ```
 
-The default uses an external build worker to keep the server lightweight. Add `--with-worker` on a build-capable host to install Node and run the worker under systemd. A prebuilt server bundle includes an empty bilingual homepage; private content is never bundled.
+Setup automatically prepares Python 3.11+, installs Node LTS, and enables the build worker under systemd, including boot startup and restart on failure. It checks for a real worker heartbeat before reporting success. Python uses the standard library, so no pip packages or virtual environment are needed. For a separate build computer, explicitly select `--without-worker`. A prebuilt server bundle includes an empty bilingual homepage; private content is never bundled.
+
+Updates preserve the installation's existing worker choice. To enable automatic builds on an older installation, run `sudo bash /opt/unfold/current/update.sh --configure-only --with-worker`. This installs Node if needed, writes the worker service, starts it, and lets queued publications continue.
 
 ```sh
 sudo systemctl start unfold

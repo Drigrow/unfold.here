@@ -1,6 +1,6 @@
 # Server deployment
 
-The lifecycle scripts support Linux with a running systemd, on amd64 or arm64. Run them as root through `sudo`. Debian and Ubuntu dependencies can be installed automatically; on other distributions, install the tools listed by the script first and use `--no-install-deps`.
+The lifecycle scripts support Linux with a running systemd, on amd64 or arm64. Run them as root through `sudo`. Debian and Ubuntu dependencies can be installed automatically; on other distributions, install Python 3.11+ and the tools listed by the script first and use `--no-install-deps`. All lifecycle entry points select a compatible Python interpreter and install one from the configured apt repositories if needed. The Python scripts use only the standard library; no pip packages or virtual environment are required. If the distribution's repositories have no Python 3.11+, install a supported interpreter before retrying.
 
 ## Choose how visitors connect
 
@@ -41,21 +41,33 @@ cd unfold-install
 sudo bash setup.sh
 ```
 
-With a prebuilt bundle, the serving host needs neither Go nor Node. The default is an external build worker, suitable for a 512 MB serving host. Source-only installation compiles Go with one compiler process and installs an isolated official Go toolchain if required. The source-only homepage becomes available after the first successful frontend build.
+New installations run the build worker on the server by default. Setup installs an isolated Node LTS toolchain when needed, starts both systemd services, verifies the worker heartbeat, and queues the first frontend build. A prebuilt bundle avoids installing Go. Source-only installation compiles Go with one compiler process and installs an isolated official Go toolchain if required. The source-only homepage becomes available after the first successful frontend build.
 
 ## Finish publication
 
 Setup prints the public URL, admin URL, access-key retrieval command, and service commands. Open `/admin/`, sign in, then write or edit an entry. Save a draft, preview, and publish. Chinese and English versions are built in the same publication.
 
-Run one build worker on your development computer or another build-capable host. Use an up-to-date checkout and install the site's dependencies. Set `ADMIN_TOKEN` to the server's key and `SITE_URL` to its public origin, then run:
+With the default installation, preview and publish work directly in the admin. The worker runs at boot and resumes pending jobs automatically. Its memory cap is 1 GB; the serving process has a separate 192 MB cap. These are upper bounds, not reserved memory. Setup checks the worker connection; the first Astro build may still be installing locked npm dependencies. The admin shows build progress and failures.
+
+The worker installs frontend dependencies once per manifest/lockfile, Node/npm version and platform, then reuses them for article and photo updates. The installed-package cache lives at `/var/lib/unfold/worker-cache/builds` with the default data path. Publication sources, private text, media, and build output remain isolated per job and are cleaned after completion. The worker has `Nice=10` and `CPUWeight=20` so competing services receive CPU priority; it can still use idle CPU to finish builds promptly. Stop the worker before clearing its dependency cache; the next build installs it again.
+
+Updates preserve the recorded worker choice, including older installations that defaulted to an external builder. Enable on-server builds for those installations once:
 
 ```sh
-python scripts/build_worker.py --server https://blog.example.com
+sudo bash /opt/unfold/current/update.sh --configure-only --with-worker
 ```
 
-For direct access, use the HTTP IP:port origin instead. In PowerShell, environment variables use `$env:ADMIN_TOKEN='...'` and `$env:SITE_URL='...'`. On Linux/macOS, use `export ADMIN_TOKEN='...'` and `export SITE_URL='...'`. Keep the worker running while previewing or publishing. The admin reports when the release is live; queued jobs wait while the worker is offline.
+This prepares Python, installs Node if needed, reads the existing `/etc/unfold/unfold.env`, enables `unfold-worker.service`, verifies its heartbeat, and resumes the queue. Already enabled workers can be inspected with `sudo systemctl status unfold-worker --no-pager` and `sudo journalctl -u unfold-worker -n 50 --no-pager`. Use your configured installation path instead of `/opt/unfold` and add `--config-dir` for custom installations. Stop any external worker before switching. To move builds off the server, run the same command with `--without-worker` instead.
 
-For a host with enough build memory, add `--with-worker` during setup. This installs a compatible Node LTS toolchain and enables `unfold-worker.service`. Its memory cap is 1 GB; the serving process has a separate 192 MB cap. Use an external worker on small hosts. Do not run both workers for the same site.
+For a small serving host, select `--without-worker` during setup to keep Node and builds on a separate computer. Run exactly one worker for the site. Use an up-to-date checkout on the build computer with Node and npm installed, and configure credentials before starting it:
+
+```sh
+export ADMIN_TOKEN='replace-with-the-server-access-key'
+export SITE_URL=https://blog.example.com
+python3 scripts/build_worker.py --server https://blog.example.com
+```
+
+For direct access, use the HTTP IP:port origin instead. In Windows PowerShell, use `$env:ADMIN_TOKEN='...'`, `$env:SITE_URL='...'`, and `python`. A manual worker on the managed server automatically reads `/etc/unfold/unfold.env` only for the matching public origin or local service port. For custom configuration, pass `--env-file /path/to/unfold.env`; explicit environment values take precedence. Configuration files are parsed as data and never executed. Keep external workers running while previewing or publishing. The admin reports when the release is live; queued jobs wait while the worker is offline.
 
 ## Start, stop, and inspect
 
@@ -71,7 +83,7 @@ For a host with enough build memory, add `--with-worker` during setup. This inst
 | Enable boot startup | `sudo systemctl enable unfold` |
 | Read the admin key | `sudo grep '^ADMIN_TOKEN=' /etc/unfold/unfold.env` |
 
-Setup enables boot startup. systemd restarts the process on failure; an explicit stop leaves it stopped. An optional local worker follows the main service's stop/restart lifecycle and starts with it. To inspect that worker independently, replace `unfold` with `unfold-worker` in the status/log commands. An externally running worker has its own lifecycle.
+Setup enables boot startup. systemd restarts the process when it exits; an explicit stop leaves it stopped. The local worker follows the main service's stop/restart lifecycle and starts with it. To inspect that worker independently, replace `unfold` with `unfold-worker` in the status/log commands. An externally running worker has its own lifecycle.
 
 ## Change access mode later
 
@@ -136,11 +148,11 @@ python deploy/manage.py setup --mode direct --origin http://203.0.113.10:8080 --
 | `/etc/unfold/install.json` | Installation state |
 | `/var/backups/unfold/` | Private backup archives |
 
-Updates and uninstallations create backups containing content history, all local media, BYOK keys, and configuration. Generated jobs/releases are excluded. Keep these archives private and copy them off-host. They differ from the admin's content-only exports, which exclude BYOK settings.
+Updates and uninstallations create backups containing content history, all local media, BYOK keys, and configuration. Generated jobs/releases and `worker-cache` are excluded from both the backup and its free-space estimate. Keep these archives private and copy them off-host. They differ from the admin's content-only exports, which exclude BYOK settings.
 
 To restore a server backup, stop the service, extract the archive into a separate directory, restore its `data/` and `config/` into the recorded paths, and set data ownership to the service user. Keep the old directories until the restored installation works. Reinstall compatible application code if needed, then rebuild the frontend from published content. The backup's `current.json` can reference a generated release that was excluded; the rebuild replaces that pointer.
 
-Application releases, frontend artifacts, Git history and private backups have no automatic retention policy yet. Monitor disk space, especially on a 5 GB host. Retain `current` and `previous` application targets, the live frontend release, and required history/backups when pruning. `--no-backup` explicitly skips an automatic backup.
+Application releases, frontend artifacts, dependency caches, Git history and private backups have no automatic retention policy yet. Monitor disk space, especially on a 5 GB host. Retain `current` and `previous` application targets, the live frontend release, and required history/backups when pruning. `--no-backup` explicitly skips an automatic backup.
 
 Custom directories are supported during setup with `--prefix`, `--data-dir`, `--config-dir`, and `--backup-dir`. They must be separate absolute paths without whitespace. On later commands, supply the custom `--config-dir`; other paths come from the saved installation state.
 

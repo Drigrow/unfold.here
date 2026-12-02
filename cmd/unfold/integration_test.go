@@ -20,7 +20,9 @@ func TestAstroPublicationAndPreviewIntegration(t *testing.T) {
 	}
 	s := testServer(t)
 	d := created(t, s)
-	d.English = &Translation{Title: "English R3G", Summary: "English summary", Body: "english-published-v1\n\n$E=mc^2$", Tags: []string{"OpenWrt"}}
+	d.Tags = []string{"OpenWrt", "校园网", "only-english", "only-chinese"}
+	d.TagLabels = []TagLabel{{Key: "OpenWrt", Zh: "OpenWrt", En: "OpenWrt"}, {Key: "校园网", Zh: "校园网", En: "Campus network"}, {Key: "only-english", En: "English only"}, {Key: "only-chinese", Zh: "仅中文"}}
+	d.English = &Translation{Title: "English R3G", Summary: "English summary", Body: "english-published-v1\n\n$E=mc^2$", Tags: []string{"OpenWrt", "Campus network"}}
 	updated := call(t, s, "PUT", "/api/entries/"+d.ID, map[string]any{"document": d, "expectedRevision": d.Revision})
 	if updated.Code != 200 {
 		t.Fatal(updated.Body.String())
@@ -43,6 +45,14 @@ func TestAstroPublicationAndPreviewIntegration(t *testing.T) {
 	enPage := call(t, s, "GET", "/en/posts/r3g/", nil)
 	if enPage.Code != 200 || !strings.Contains(enPage.Body.String(), "english-published-v1") || !strings.Contains(enPage.Body.String(), "katex") || !strings.Contains(enPage.Body.String(), `lang="en"`) {
 		t.Fatal("English publication missing", enPage.Code)
+	}
+	if !strings.Contains(enPage.Body.String(), ">#Campus network</a>") || strings.Contains(enPage.Body.String(), ">#校园网</a>") {
+		t.Fatal("English tag labels were not rendered")
+	}
+	for _, text := range []string{">#English only</a>", ">#仅中文</a>"} {
+		if !strings.Contains(enPage.Body.String(), text) || !strings.Contains(out.Body.String(), text) {
+			t.Fatal("single-language tag fallback is missing")
+		}
 	}
 	current := s.manifest.Entries[d.ID]
 	d, _ = s.readDoc(d.ID, current.Draft)

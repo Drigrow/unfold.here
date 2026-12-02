@@ -7,7 +7,7 @@
   <meta name="robots" content="noindex,nofollow">
   <title>Unfold · 内容管理</title>
   <script>try { const theme = localStorage.getItem("unfold-theme"); if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme } catch { }</script>
-  <link rel="stylesheet" href="styles.css?v=11">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 
 <body>
@@ -74,15 +74,17 @@
               id="project-name" list="project-options" data-placeholder="projectExample"><datalist
               id="project-options"></datalist><small class="help"
               data-i18n="projectHelp">文章的第一个标签，项目页会自动把同名文章归在一起。</small></label><label><span
-              data-i18n="otherTags">其他标签（选填）</span><input id="tags" data-placeholder="tagsExample"><small class="help"
-              data-i18n="tagsHelp">用逗号分开，例如：校园网，路由器。</small></label></div>
-        <label id="project-en-row" hidden><span data-i18n="projectEnglish">项目的英文名称（选填）</span><input id="project-name-en"
-            placeholder="OpenWrt"><small class="help"
-            data-i18n="projectEnglishHelp">中文与英文使用同一个项目，只改变显示名称。</small></label>
+              data-i18n="otherTags">其他标签（选填）</span><input id="tags" list="tag-options" data-placeholder="tagsExample"><datalist id="tag-options"></datalist><small class="help"
+              data-i18n="tagsHelp">用逗号分开；每个标签的中英文可在下方填写。</small></label></div>
+        <section id="tag-languages" class="tag-languages" aria-label="Tag languages">
+          <div class="section-heading"><h2 data-i18n="tagLanguages">标签语言</h2><button id="complete-tags" type="button" data-i18n="completeTags">AI 补全缺失译名</button></div>
+          <p id="tag-language-summary" class="help" role="status" aria-live="polite"></p>
+          <div id="tag-translations"></div>
+        </section>
         <section id="tag-assistant" class="tag-assistant" aria-label="Project and tag suggestions">
           <div class="assist-row">
             <button type="button" id="ai-tags" data-i18n="aiTags" aria-describedby="tag-assistant-help">建议项目与标签</button>
-            <p class="help" id="tag-assistant-help" data-i18n="aiTagHelp">根据文章内容填写上方的「所属项目」和「其他标签」。</p>
+            <p class="help" id="tag-assistant-help" data-i18n="aiTagHelp">优先复用已有项目和标签；已填写文章时，也会参考标题、简介和正文。建议结果可直接修改，译名可在标签语言中补全。</p>
           </div>
           <details class="tag-guidance">
             <summary data-i18n="aiTagGuidance">添加建议要求（选填）</summary>
@@ -223,10 +225,11 @@
           type="button" id="site-skip" data-i18n="skipSiteSettings">使用默认设置</button></div>
     </form>
   </dialog>
-  <script src="i18n.js?v=17" defer></script>
+  <script src="i18n.js?v=18" defer></script>
   <script src="markdown.js?v=2" defer></script>
-  <script src="app.js?v=20" defer></script>
-  <script src="ai.js?v=4" defer></script>
+  <script src="tags.js?v=1" defer></script>
+  <script src="app.js?v=22" defer></script>
+  <script src="ai.js?v=5" defer></script>
 </body>
 
 </html>

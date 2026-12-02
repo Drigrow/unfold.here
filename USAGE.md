@@ -19,7 +19,9 @@ Save a draft, open the full-page preview, then publish. The progress section dis
 
 Open AI settings in the sidebar. Add a name, the OpenAI-compatible base URL (usually ending in `/v1`), a model ID, and your API key. Save and use the provider. You can keep several provider configurations. Saving settings makes no model request.
 
-Enable JSON output when supported; disable it if the provider rejects `response_format`. The translation action fills the other language's title, summary, body, and tags. Tag generation uses your current text and optional natural-language guidance; the first tag becomes the project. Existing target text or tags require confirmation before replacement.
+Enable JSON output when supported; disable it if the provider rejects `response_format`. The translation action fills the other language's title, summary and body. Tag generation uses your current text and optional natural-language guidance; the first tag becomes the project. Existing target text or tags require confirmation before replacement.
+
+Each tag has independent Chinese and English labels under Tag languages. Missing labels are marked in the admin; fill them manually, use the per-tag AI button, or complete all missing labels with AI. Saving keeps the current labels without making an AI request. Public pages use their own language when available and otherwise show the existing label. Tag suggestions prefer relevant existing projects and tags and can also reference article text when written.
 
 Review the generated draft, save it, preview the full page, and publish explicitly. Provider keys are stored in `DATA_DIR/settings/ai.json` and omitted from content backup ZIPs. Reconfigure providers after a content-only restore.
 

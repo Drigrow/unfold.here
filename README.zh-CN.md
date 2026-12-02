@@ -16,7 +16,7 @@
 | 构建机 | Node.js 22.12+、npm 与 Python 3.11+ |
 | 编译 Go 服务 | Go 1.22+ |
 
-Go 服务端仅依赖标准库。Astro 静态构建在开发机或 CI 上执行，服务主机无需安装 Node.js。目标运行环境为单核 512 MB 内存与约 5 GB 磁盘；256 MB 内存尚未做实机压测。
+Go 服务端和 Python 构建脚本均仅依赖标准库。Linux 安装默认配齐构建环境并在服务器执行 Astro 构建；小内存服务主机可显式选择 `--without-worker`，由其他电脑或 CI 构建。服务进程的目标运行环境为单核 512 MB 内存与约 5 GB 磁盘；256 MB 内存尚未做实机压测。
 
 ## 本地启动与使用
 
@@ -68,15 +68,17 @@ python scripts/preview.py
 
 私有内容 Git 仓库是唯一权威数据源。保存草稿会生成不可变的 Markdown 版本并更新草稿指针；发布则会选定版本并生成固定快照，后续草稿修改不会影响已发布内容。
 
-构建助手每 5 秒轮询队列，一次处理一个任务，在隔离副本中安装锁定依赖、同时构建中英文站点并上传发布 ZIP。Go 服务端校验并安装产物，然后切换线上发布指针。构建失败会保留旧版本在线，并可在后台重试。构建助手离线时，任务会留在队列中等待恢复。
+构建助手每 5 秒轮询队列，一次处理一个任务，复用已安装的前台依赖、同时构建中英文站点并上传发布 ZIP。依赖按 package.json、锁文件、Node/npm 版本和平台缓存，每组只安装一次。每次发布的源码、文章和照片仍使用全新的隔离工作目录。Go 服务端校验并安装产物，然后切换线上发布指针。构建失败会保留旧版本在线，并可在后台重试。构建助手离线时，任务会留在队列中等待恢复。
 
-每个站点只运行一个构建助手（同机有重复启动保护）。临时构建需要访问 npm 源，下载缓存会自动复用。
+每个站点只运行一个构建助手（同机有重复启动保护）。首次安装依赖或依赖、工具链变更时需要访问 npm 源；普通文章、照片更新直接复用已安装的包。systemd 托管的构建助手将缓存放在 `DATA_DIR/worker-cache/builds`，并以低于服务进程的 CPU 优先级运行。外置构建默认使用 `~/.cache/unfold`，可通过 `UNFOLD_BUILD_CACHE` 更改路径。需要释放磁盘时，先停止构建助手再删除其依赖缓存，下次构建会自动重新安装。
 
 ```sh
-python scripts/build_worker.py --server https://unfold.here
+export ADMIN_TOKEN='替换为服务器后台访问密钥'
+export SITE_URL=https://unfold.here
+python3 scripts/build_worker.py --server https://unfold.here
 ```
 
-请在构建机环境变量中设置与服务端一致的 `ADMIN_TOKEN` 和 `SITE_URL=https://unfold.here`。可用 `--once` 处理完当前队列后退出，或直接处理指定任务：
+请将密钥占位文字替换为服务器后台访问密钥。Windows 请使用 PowerShell 的 `$env:ADMIN_TOKEN`、`$env:SITE_URL`，并将 `python3` 改为 `python`。在已安装的服务器上，执行 `sudo bash /opt/unfold/current/update.sh --configure-only --with-worker` 即可自动安装 Node、读取已有凭证并启用常驻构建。手动启动时会为匹配的站点或本地服务自动读取 `/etc/unfold/unfold.env`；自定义配置可用 `--env-file PATH` 指定，已设置的环境变量优先。可用 `--once` 处理完当前队列后退出，或直接处理指定任务：
 
 ```sh
 python scripts/build_runner.py --server https://unfold.here --job JOB_ID
@@ -88,9 +90,11 @@ python scripts/build_runner.py --server https://unfold.here --job JOB_ID
 
 在后台左侧打开「AI / BYOK 设置」，添加任意 OpenAI 兼容服务商（填写 Base URL、模型 ID 与 API Key），支持保存多组配置。模型支持 JSON 输出时请开启开关；若服务商报错不支持 `response_format`，关闭后重试即可。
 
-翻译按钮会填充另一语言的标题、简介、正文与标签；标签建议按钮会根据当前正文与可选自然语言要求填写建议，第一个标签将作为所属项目。结果仅填入草稿供审阅，绝不会自动保存或发布。
+每个标签在「标签语言」中分别填写中文和英文，缺少译名时会在后台提示。可人工填写、逐个点击 AI 补全，或一次补全全部缺失译名。保存仅保留当前填写状态，不会请求 AI；前台优先显示当前语言，缺少时显示已有的单语名称。AI 标签建议优先复用相关的已有项目和标签，文章已填写时也会参考文章内容。
 
-密钥仅保存在服务端的 `DATA_DIR/settings/ai.json`，不会下发到浏览器，也不进入内容 Git 历史或内容备份 ZIP。从纯内容备份恢复后需重新配置 AI 服务。仅在点击 AI 功能按钮时才会向所选服务商发送当前文本。
+翻译按钮会填充另一语言的标题、简介和正文；标签建议按钮会根据当前正文与可选自然语言要求填写建议，第一个标签将作为所属项目。结果仅填入草稿供审阅，绝不会自动保存或发布。
+
+密钥仅保存在服务端的 `DATA_DIR/settings/ai.json`，不会下发到浏览器，也不进入内容 Git 历史或内容备份 ZIP。从纯内容备份恢复后需重新配置 AI 服务。点击对应的 AI 按钮时才会发送文章文本或标签。
 
 ## Linux 部署
 
@@ -110,7 +114,9 @@ sudo bash setup.sh --mode direct --origin http://203.0.113.10:8080
 sudo bash setup.sh --mode caddy --domain blog.example.com
 ```
 
-默认使用外部构建助手以保持服务器轻量；若构建机器内存充足，可加 `--with-worker` 在同机安装 Node 并由 systemd 托管构建助手。预构建服务端包内置空白双语首页，绝不包含私有内容。
+安装默认自动准备 Python 3.11+ 和 Node LTS，并由 systemd 启动、保活构建助手，设置开机启动。脚本会等到后台收到真实心跳才确认成功。Python 脚本仅使用标准库，无需 pip 包或虚拟环境。需要外置构建时显式选择 `--without-worker`。预构建服务端包内置空白双语首页，绝不包含私有内容。
+
+更新会保留原有的构建方式。旧安装可运行 `sudo bash /opt/unfold/current/update.sh --configure-only --with-worker`，自动安装所需 Node、配置并启动构建服务，继续处理排队中的发布任务。
 
 ```sh
 sudo systemctl start unfold

@@ -169,7 +169,7 @@ def unit_file(state, worker=False):
     current = Path(state['prefix']) / 'current'; data = state['data']; config = Path(state['config']) / 'unfold.env'
     if worker:
         node_path = state.get('node_path', '/usr/local/bin:/usr/bin:/bin')
-        extra = f'Environment="PATH={node_path}"\nEnvironment="HOME={data}"\nEnvironment="npm_config_cache={data}/worker-cache/npm"\n'
+        extra = f'Environment="PATH={node_path}"\nEnvironment="HOME={data}"\nEnvironment="npm_config_cache={data}/worker-cache/npm"\nEnvironment="UNFOLD_BUILD_CACHE={data}/worker-cache/builds"\nNice=10\nCPUWeight=20\n'
         python = state.get('python_path', sys.executable)
         command = f'"{python}" -u "{current}/scripts/build_worker.py" --server http://{local_address(state["listen"])}'
         memory, description = '1G', 'Unfold build worker'
@@ -373,14 +373,15 @@ class Manager:
     def backup(self):
         if self.args.no_backup: return None
         destination = Path(self.state['backups']); destination.mkdir(parents=True, exist_ok=True)
-        data = Path(self.state['data']); required = sum(f.stat().st_size for f in data.rglob('*') if f.is_file() and not any(p in {'jobs', 'releases'} for p in f.relative_to(data).parts))
+        data = Path(self.state['data'])
+        sources = [item for item in data.iterdir() if item.name not in {'jobs', 'releases', 'worker-cache'}]
+        required = sum(f.stat().st_size for item in sources for f in ([item] if item.is_file() else item.rglob('*')) if f.is_file())
         if shutil.disk_usage(destination).free < required + 64 * 1024**2: raise RuntimeError('Insufficient backup space. Move backups, free space, or explicitly use --no-backup.')
         target = destination / ('unfold-' + time.strftime('%Y%m%d-%H%M%S') + '-' + secrets.token_hex(3) + '.tar.gz')
         temporary = target.with_suffix('.partial')
         try:
             with tarfile.open(temporary, 'w:gz') as tar:
-                for item in data.iterdir():
-                    if item.name not in {'jobs', 'releases'}: tar.add(item, arcname='data/' + item.name, recursive=True)
+                for item in sources: tar.add(item, arcname='data/' + item.name, recursive=True)
                 tar.add(self.config, arcname='config', recursive=True)
             temporary.chmod(0o600); os.replace(temporary, target)
         finally: temporary.unlink(missing_ok=True)

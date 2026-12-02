@@ -142,3 +142,58 @@ func TestTranslationAndAutomaticAddress(t *testing.T) {
 		t.Fatal("English-only image missing from snapshot")
 	}
 }
+
+func TestTagTranslationPreservesAlignment(t *testing.T) {
+	s := testServer(t)
+	settings := AISettings{Providers: []AIProvider{{ID: "test", BaseURL: "https://provider.invalid/v1", Model: "test"}}, Active: "test"}
+	if w := call(t, s, "PUT", "/api/ai/settings", settings); w.Code != 200 {
+		t.Fatal(w.Body.String())
+	}
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	for _, test := range []struct {
+		name   string
+		tags   []string
+		status int
+	}{
+		{"ordered", []string{"Personal blog", "Launch"}, 200},
+		{"duplicate translations", []string{"Launch", "Launch"}, 200},
+		{"missing translation", []string{"Launch"}, 502},
+		{"invalid translation", []string{"Personal blog", "bad/tag"}, 502},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			http.DefaultTransport = aiTransport(func(r *http.Request) (*http.Response, error) {
+				var payload struct {
+					Messages []struct {
+						Content string `json:"content"`
+					} `json:"messages"`
+				}
+				if err := json.NewDecoder(r.Body).Decode(&payload); err != nil {
+					t.Fatal(err)
+				}
+				if !strings.Contains(payload.Messages[0].Content, "Translate only the supplied tags to English") {
+					t.Fatal("missing tag translation instructions")
+				}
+				result, _ := json.Marshal(AIResult{Tags: test.tags})
+				envelope, _ := json.Marshal(map[string]any{"choices": []any{map[string]any{"message": map[string]string{"content": string(result)}}}})
+				return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(bytes.NewReader(envelope))}, nil
+			})
+			w := call(t, s, "POST", "/api/ai/generate", AIInput{Task: "translate_tags", SourceLanguage: "zh", Tags: []string{"个人博客", "博客上线"}})
+			if w.Code != test.status {
+				t.Fatalf("%d %s", w.Code, w.Body.String())
+			}
+			if w.Code == 200 {
+				var result AIResult
+				if err := json.Unmarshal(w.Body.Bytes(), &result); err != nil {
+					t.Fatal(err)
+				}
+				if len(result.Tags) != 2 || result.Tags[0] != test.tags[0] || result.Tags[1] != test.tags[1] {
+					t.Fatal("tag order or duplicates changed")
+				}
+			}
+		})
+	}
+	if len(s.manifest.Entries) != 0 {
+		t.Fatal("tag translation saved content")
+	}
+}
