@@ -2,15 +2,51 @@
 
 [English](README.md) · **简体中文**
 
-日常写作、图片粘贴、双语和 BYOK 设置见 [USAGE.md](USAGE.md)。Windows 可用 `python scripts/start_local.py` 一次启动后台与构建助手。
+一个基于 Astro 静态前台、轻量 Go 单作者后台、Git 内容版本控制与本地图片存储的双语个人博客。
 
-Astro 静态博客 + Go 单作者后台 + Markdown / Git 内容版本 + 本地图片。
+中文与英文页面一同构建发布。写作内容涵盖技术笔记与项目进展，「项目」页会按第一枚标签自动归组文章；「摄影」提供独立的相册视图。后台支持可视化照片管理、剪贴板/拖放图片上传、浏览器端 EXIF 提取与 WebP 压缩、实时 Markdown 预览，以及可选的 BYOK 翻译和标签建议。
 
-本版提供中英双语的首页、文章、摄影、项目归档、标签、全文搜索、目录、代码高亮与复制、数学公式、明暗主题、RSS 和站点地图。项目按文章首标签归档，旧项目内容合并到文章列表。正文随页面滚动，手机上正常重排。无第三方字体、广告或统计脚本。历史书本原型保留在 `design/`，不参与构建与公开输出。
+日常写作与发布说明见 [写作与发布指南](USAGE.zh-CN.md)。历史书本原型保留在 `design/`，不参与公开构建。
 
-## 先看效果
+## 运行环境要求
 
-交付 ZIP 可附带 `preview/` 静态样例；Git 仓库不跟踪生成产物。从源码生成样例（PowerShell）：
+| 环境 | 要求 |
+| --- | --- |
+| 服务主机 | 编译后的 Go 二进制、Git 与本地磁盘；可选反代或直接暴露 IP:端口 |
+| 构建机 | Node.js 22.12+、npm 与 Python 3.11+ |
+| 编译 Go 服务 | Go 1.22+ |
+
+Go 服务端仅依赖标准库。Astro 静态构建在开发机或 CI 上执行，服务主机无需安装 Node.js。目标运行环境为单核 512 MB 内存与约 5 GB 磁盘；256 MB 内存尚未做实机压测。
+
+## 本地启动与使用
+
+先在 `site/` 中运行一次 `npm ci` 安装前台依赖，再回到仓库根目录执行：
+
+```sh
+python scripts/start_local.py --open
+```
+
+启动脚本会编译 Go 服务端并同时拉起构建助手，自动选择一个空闲本地端口，打印后台地址与访问密钥，并在使用 `--open` 时自动打开浏览器。若需固定端口，可加上 `--port 8081`。请保持终端开启，按 Ctrl+C 停止全部进程。
+
+使用终端打印的 `/admin/` 地址登录。本地构建助手会复用 `site/node_modules`，因此每次发布无需重新运行 `npm ci`；仅在站点依赖锁文件变化时再重新执行 `npm ci`。启动器将本地凭据与日志保存在 `.runtime/`，内容保存在 `data/`。
+
+在后台创建「文章」或「摄影」内容，填写标题和正文（支持仅填中文或仅填英文的单语发布）并保存草稿；网址留空会自动生成。支持 Ctrl+V 粘贴截图、拖放图片或点击按钮插入图片，也支持 `![描述](asset:... "图注")` 为正文图片添加图注。相册支持可视化排序、图注、可选拍摄参数（自动提取 EXIF）与封面选择。所属项目对应第一个标签，其余标签用逗号分隔。
+
+编辑器的「中文 / English」标签页用于编辑同一条目的双语版本；缺少另一语言翻译时，对应站点会自动回退显示原文并给出提示。后台界面语言可在右上角独立切换。
+
+点击「生成网页预览」等待预览链接就绪后检查排版，再点击「发布」。当状态面板显示线上版本已更新时即发布完成。首次发布成功前，公开首页返回 HTTP 503，后台仍可正常访问。
+
+## 前台开发与静态样例预览
+
+```sh
+cd site
+npm ci
+npm run dev
+```
+
+默认的 `content/published/` 目录为空，避免示例内容误上线。若需带样例开发，请设置 `CONTENT_SNAPSHOT=../examples/published`。旧文件 `r3g.md` 为未完成的写作提纲，`reading-check.md` 为排版测试样例。
+
+如需在 PowerShell 中构建完整的双语静态样例并预览：
 
 ```powershell
 cd site
@@ -21,116 +57,97 @@ npm run build
 Remove-Item Env:CONTENT_SNAPSHOT
 Remove-Item Env:BUILD_OUTPUT
 cd ..
-```
-
-然后在根目录运行：
-
-```sh
 python scripts/preview.py
 ```
 
-打开 `http://127.0.0.1:4322/`，停止按 Ctrl+C。预览无需安装 Node 或 Go。样例不会自动导入后台。
+随后打开 `http://127.0.0.1:4322/` 或 `/en/`。生成的 `preview/` 不会被 Git 跟踪；交付压缩包可附带该目录，此时只需执行最后的 Python 预览命令即可。静态样例仅作浏览，编辑与发布请使用 `scripts/start_local.py`。样例条目绝不会自动导入私有内容仓库。
 
-开发前台需要 Node 22.12+ 与 npm：
+首页介绍位于 `site/src/pages/index.astro`，关于页位于 `site/src/pages/about.astro`，全站样式位于 `site/src/styles/global.css`。若修改了后台 Markdown 渲染器，请在 `site/` 中运行 `npm run build:admin` 重新打包内置脚本。
+
+## 发布架构
+
+私有内容 Git 仓库是唯一权威数据源。保存草稿会生成不可变的 Markdown 版本并更新草稿指针；发布则会选定版本并生成固定快照，后续草稿修改不会影响已发布内容。
+
+构建助手每 5 秒轮询队列，一次处理一个任务，在隔离副本中安装锁定依赖、同时构建中英文站点并上传发布 ZIP。Go 服务端校验并安装产物，然后切换线上发布指针。构建失败会保留旧版本在线，并可在后台重试。构建助手离线时，任务会留在队列中等待恢复。
+
+每个站点只运行一个构建助手（同机有重复启动保护）。临时构建需要访问 npm 源，下载缓存会自动复用。
 
 ```sh
-cd site
-npm ci
-npm run dev
+python scripts/build_worker.py --server https://unfold.here
 ```
 
-默认 `content/published/` 为空，避免示例误上线。查看样例时，PowerShell 先设置 `$env:CONTENT_SNAPSHOT='../examples/published'`；Bash 使用 `CONTENT_SNAPSHOT=../examples/published npm run dev`。`r3g.md` 是原交接中的写作框架。
+请在构建机环境变量中设置与服务端一致的 `ADMIN_TOKEN` 和 `SITE_URL=https://unfold.here`。可用 `--once` 处理完当前队列后退出，或直接处理指定任务：
 
-## 本地完整发文
-
-服务端编译需要 Go 1.22+，运行需要系统 Git。服务仅使用 Go 标准库。构建电脑还需要 Node 22.12+、npm、Python 3.11+。
-
-在根目录打开第一个 PowerShell：
-
-```powershell
-go build -o bin/unfold.exe ./cmd/unfold
-$env:ADMIN_TOKEN='替换为至少32字符的随机令牌'
-$env:PUBLIC_ORIGIN='http://127.0.0.1:8080'
-$env:COOKIE_SECURE='false'
-$env:DATA_DIR='./data'
-./bin/unfold.exe
+```sh
+python scripts/build_runner.py --server https://unfold.here --job JOB_ID
 ```
 
-第二个 PowerShell：
+构建助手可运行在开发电脑、另一台服务器或 CI 上；本项目未预置任何外部 CI 账号或仓库绑定。
 
-```powershell
-$env:ADMIN_TOKEN='与服务端相同的令牌'
-$env:SITE_URL='http://127.0.0.1:8080'
-python scripts/build_worker.py --server http://127.0.0.1:8080
-```
+## BYOK AI 工具
 
-访问 `/admin/` 登录，填写标题和正文并保存。网址留空自动生成。支持正文文件导入、工具栏排版、Ctrl+V 图片粘贴和拖放上传。相册与封面使用可视表单，无需填写资产 ID 或 JSON。所属项目对应第一个标签，其他标签用逗号分隔。
+在后台左侧打开「AI / BYOK 设置」，添加任意 OpenAI 兼容服务商（填写 Base URL、模型 ID 与 API Key），支持保存多组配置。模型支持 JSON 输出时请开启开关；若服务商报错不支持 `response_format`，关闭后重试即可。
 
-点击“整页预览”，等记录显示“预览可用”后打开；点击“发布”，等“已上线”再查看网站。修改和撤回也经过构建队列。没有首个发布产物时首页返回 503，后台可用。
+翻译按钮会填充另一语言的标题、简介、正文与标签；标签建议按钮会根据当前正文与可选自然语言要求填写建议，第一个标签将作为所属项目。结果仅填入草稿供审阅，绝不会自动保存或发布。
 
-助手每 5 秒取队列，一次处理一个任务；隔离源码和快照、执行 npm ci、Astro 构建并回传产物。成功才切换线上版本，失败保留旧版并可重试。助手离线时任务保留到下次启动。**同一站点只运行一个助手**；本机提供重复启动保护。临时构建需访问 npm，下载缓存会复用。
-
-单次处理当前队列：`python scripts/build_worker.py --server https://unfold.here --once`。单独处理任务：`python scripts/build_runner.py --server https://unfold.here --job JOB_ID`。助手运行在开发电脑、另一台服务器或 CI，低配服务机不运行 npm。本包未绑定任何外部 CI 账号。
+密钥仅保存在服务端的 `DATA_DIR/settings/ai.json`，不会下发到浏览器，也不进入内容 Git 历史或内容备份 ZIP。从纯内容备份恢复后需重新配置 AI 服务。仅在点击 AI 功能按钮时才会向所选服务商发送当前文本。
 
 ## Linux 部署
 
-将源码解压到 `/opt/unfold`，在构建机编译 Linux 二进制后上传到 `bin/unfold`，或在具备 Go 的机器编译：
+完整服务器部署指南见 [deploy/README.md](deploy/README.md)（英文），包含环境准备、预构建安装包、systemd 服务、升级、回滚、备份与卸载。
 
 ```sh
-go build -trimpath -ldflags='-s -w' -o bin/unfold ./cmd/unfold
-sudo useradd --system --home /var/lib/unfold --shell /usr/sbin/nologin unfold
-sudo install -d -o unfold -g unfold /var/lib/unfold
-sudo cp deploy/unfold.service /etc/systemd/system/unfold.service
-sudo install -m 600 .env.example /etc/unfold.env
+sudo bash setup.sh
 ```
 
-编辑 `/etc/unfold.env`：
+安装脚本会先询问使用自备反向代理还是直接暴露 IP:端口；自动配置 Caddy 与域名为可选项，默认不启用，之后也可通过 `update.sh --configure-only --mode caddy --domain blog.example.com` 单独开启。DNS 与防火墙始终由你自主控制。
 
-```ini
-LISTEN=127.0.0.1:8080
-DATA_DIR=/var/lib/unfold
-PUBLIC_ORIGIN=https://unfold.here
-ADMIN_TOKEN=替换为至少32字符的随机令牌
-COOKIE_SECURE=true
-```
-
-程序不会自动读取 `.env`，systemd 通过 `EnvironmentFile` 加载。确保服务用户可读取 `admin/` 与执行二进制：
+非交互式安装可任选其一：
 
 ```sh
-sudo chmod +x /opt/unfold/bin/unfold
-sudo systemctl daemon-reload
-sudo systemctl enable --now unfold
-sudo journalctl -u unfold -n 50 --no-pager
+sudo bash setup.sh --mode proxy --origin https://blog.example.com
+sudo bash setup.sh --mode direct --origin http://203.0.113.10:8080
+sudo bash setup.sh --mode caddy --domain blog.example.com
 ```
 
-将 `deploy/Caddyfile` 合入现有 Caddy 配置。DNS 指向主机，Cloudflare 使用 Full (strict)。前台、后台、API 和预览由同一 Go 服务提供；Cloudflare 对 `/api/*`、`/admin/*`、`/preview/*` 绕过缓存，公开 HTML 保持源站重验证，避免撤回后命中旧页面。
+默认使用外部构建助手以保持服务器轻量；若构建机器内存充足，可加 `--with-worker` 在同机安装 Node 并由 systemd 托管构建助手。预构建服务端包内置空白双语首页，绝不包含私有内容。
 
-在构建电脑设置管理令牌和 `SITE_URL=https://unfold.here`，启动助手，再通过后台首发。可使用 Cloudflare Access 保护管理入口；若同时保护 API，需要另配助手的 Access 凭据，本版脚本仅发送 Go 管理令牌。
+```sh
+sudo systemctl start unfold
+sudo systemctl stop unfold
+sudo systemctl restart unfold
+sudo systemctl status unfold --no-pager
+sudo journalctl -u unfold -f
+sudo bash /opt/unfold/current/update.sh
+sudo bash /opt/unfold/current/uninstall.sh
+```
 
-后台采用单管理员令牌和 HttpOnly / SameSite=Strict Cookie，生产使用 HTTPS。API 与草稿预览要求认证，预览 no-store / noindex。构建凭据仍与管理员令牌共用，仅在受信任构建机运行助手。
+运行时配置位于 `/etc/unfold/unfold.env`。后台采用单一访问密钥与 `HttpOnly`、`SameSite=Strict` 会话 Cookie；所有 `/api/` 与 `/preview/` 路由均要求认证并带有 `X-Robots-Tag: noindex, nofollow`。构建凭据共用访问密钥，请仅在可信机器上运行构建助手。使用 Cloudflare 等缓存时请绕过 `/api/*`、`/admin/*` 与 `/preview/*`，并保留公开 HTML 的再验证；若前面还有 Access 保护，需额外为构建助手提供鉴权方式。
 
-## 内容、备份与限制
+## 数据与备份
 
-`DATA_DIR/content/` 是专用私有 Git 仓库，日常经后台/API 修改，不放进公开源码库。
+`DATA_DIR/content/` 是独立的私有 Git 仓库，日常请通过后台或 API 修改，不要放进公开源码仓库。
 
-| 路径 | 内容 |
+| `DATA_DIR` 下路径 | 用途 |
 | --- | --- |
-| `content/index.json` | ID 到草稿、发布版本指针及目标任务 |
-| `content/entries/<id>/<revision>.md` | 不可变 Markdown 版本，JSON 格式 YAML frontmatter |
-| `media/<sha256>` | 本地图片；仅快照引用的图片进入公开产物 |
-| `jobs/<job-id>/` | 固定快照与构建状态 |
-| `releases/<job-id>/` | 静态构建产物 |
-| `current.json` | 当前实际线上版本 |
+| `content/index.json` | 草稿与发布版本指针，以及目标构建任务 |
+| `content/entries/<id>/<revision>.md` | 不可变 Markdown 版本（JSON 格式 YAML frontmatter） |
+| `media/<sha256>` | 上传的图片；仅被快照引用的媒体才会进入公开产物 |
+| `jobs/<job-id>/` | 固定构建快照与任务状态 |
+| `releases/<job-id>/` | 已安装的静态构建产物 |
+| `current.json` | 当前实际线上生效的版本指针 |
+| `settings/ai.json` | 私有 BYOK 服务商配置 |
+| `settings/site.json` | 站点表述与社交分享卡片图片配置 |
 
-首次发布后 kind/slug 固定，标题可改。URL 为 `/posts/<slug>/`、`/photos/<slug>/`、`/projects/<slug>/`。分类和标签有独立页面，不可含 URL 分隔符。草稿修改不影响线上；公开全文索引只含发布快照，私有预览索引需要认证。
+文章类型与网址 slug 在首次发布后固定，标题仍可随时编辑。文章使用 `/posts/<slug>/`，相册使用 `/photos/<slug>/`，旧项目 URL 保持可访问；项目分组位于 `/projects/topic/<first-tag>/`。英文页面位于 `/en/` 下，媒体文件双语共享。公开搜索索引只包含当前发布快照（默认不索引图片哈希/名称，可在搜索页勾选），预览索引需要认证。构建时同步生成解耦后的静态 JSON 接口（`/content/site.json`、`/content/entries.json`、`/content/entries/<section>/<slug>.json`），便于后续大幅重构前端 UI。
 
-“历史版本”恢复为草稿后可重新发布。“导出备份”含内容 Git 历史和图片，不含可重建的 jobs/releases，也不含 BYOK 的 settings 配置。迁移可停服务复制完整 DATA_DIR；从 ZIP 恢复时，停服务、解压到新空目录、恢复属主、启动并重新发布，以重建产物。保留原数据直到新站验证完成。
+「修改历史」可将早期版本恢复为草稿，确认后再显式发布。「下载完整备份」包含内容 Git 历史与媒体文件，不含可重建的 `jobs`/`releases` 与私有 `settings`。整机迁移请先停服务再复制完整 `DATA_DIR`；从备份 ZIP 恢复时，请解压到新的空数据目录、修复文件属主、启动服务并重新发布以重建静态产物，并在验证无误前保留原目录。
 
-图片目前按上传尺寸发布，支持 JPEG/PNG/GIF，最大 8 MiB；尚无原图/展示图分离、多尺寸与自动压缩。摄影集点击打开原尺寸图。建议先处理好公开图片再上传。
+后台会在浏览器端提取照片 EXIF 元数据，并将 JPEG / PNG / WebP 图片转换为 WebP 压缩上传（默认目标 `< 1 MiB`，勾选「高清大图」后为 `< 4 MiB`；GIF 动图保持原格式）。服务端接收 JPEG、PNG、GIF 与 WebP 上传（上限 20 MiB）。相册页面点击图片可查看上传后的大图。
 
-5 GB 磁盘下需监控 `du -sh /var/lib/unfold/*`。未自动回收产物；停服务后可人工清理不用的 jobs/releases，保留 current.json 指向版本、manifest targetJob 和仍需使用的预览。内容历史与图片先备份再处理。256 MB 尚未实机压测，systemd 的 192 MB 仅是限制。
+请通过 `du -sh /var/lib/unfold/*` 关注磁盘占用。旧产物与任务不会自动垃圾回收；停服务后可手动清理无用产物，但务必保留 `current.json` 指向的线上版本、`manifest` 中的 `targetJob` 以及仍在使用的预览。调整保留策略前请先备份。systemd 中的 192 MB 是资源限制，并非实测内存保证。
 
-## 验证与修改位置
+## 测试与验证
 
 ```powershell
 cd site
@@ -139,11 +156,24 @@ npm run build
 cd ..
 $env:UNFOLD_ASTRO_INTEGRATION='1'
 go test -count=1 -v ./...
+node --test tests/admin.test.cjs
 python scripts/verify_worker.py
 ```
 
-集成测试验证真实 Astro 发布、认证预览、草稿隔离、撤回与失败重试。`verify_worker.py` 创建一次性本机服务，检查队列轮询、构建、回传、全文索引和 Git 备份，不连接线上，需要 npm 网络。
+Go 集成测试会执行真实的 Astro 构建，覆盖双语发布、认证预览、草稿隔离、撤回与失败重试；后台回归测试覆盖剪贴板上传、上传期间切换语言、失败清理、草稿序列化与 AI 控件（BYOK 测试使用本地 Mock 服务，不消耗真实额度）。
 
-前台 `site/src/`，后台界面 `admin/`，内容与发布服务 `cmd/unfold/`，构建工具 `scripts/`。首页简介在 `site/src/pages/index.astro`，关于页在 `about.astro`，全站样式在 `site/src/styles/global.css`。Go 与 Astro 共享内容协议，english 翻译字段可选，兼容旧数据。中文和英文同时构建，媒体在两种语言间共享。自定义 BYOK 支持一键翻译和自然语言生成项目标签；书本、邮件和图片衍生留后续扩展。
+`verify_worker.py` 会启动一个一次性本地服务，检验队列轮询、真实 npm/Astro 构建、产物回传、全文索引与 Git 备份，不连接生产环境，运行需要 npm 网络访问权限。
 
-代码 MIT。个人文章、照片和第三方素材单独授权。源码包不包含管理令牌、真实内容数据或 node_modules。
+## 源码结构与许可协议
+
+| 目录 | 职责 |
+| --- | --- |
+| `site/src/` | 公开前端页面、内容解耦接口（`content-api.ts`）与静态 JSON 端点 |
+| `admin/` | 双语后台管理界面与内置 Markdown 预览脚本 |
+| `cmd/unfold/` | 内容管理、Git 存储、鉴权、AI 适配与发布服务 |
+| `scripts/` | 构建助手、本地启动器、服务端打包与验证脚本 |
+| `design/` | 历史书本原型，不参与公开站点输出 |
+
+可选的 `english` 字段兼容历史内容。书本动效、邮件订阅入口与多尺寸图片衍生留待后续版本。
+
+源码基于 **MIT** 协议开源；个人文章与摄影作品除非另有说明，均采用 **CC BY-NC-SA 4.0** 协议发布。运行时数据、访问密钥与 `node_modules` 均排除在源码仓库之外。

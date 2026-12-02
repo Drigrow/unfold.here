@@ -23,8 +23,8 @@ async function setup(){
  const placeholders=[];for(const m of html.matchAll(/<[^>]*\bid="([^"]+)"[^>]*data-placeholder="([^"]+)"[^>]*>/g)){const e=nodes.get(m[1]);e.dataset.placeholder=m[2];placeholders.push(e)}
  for(const m of html.matchAll(/data-format="([^"]+)"/g)){const b=new Element('button');b.dataset.format=m[1];formats.push(b)}
  nodes.get('show-preview').checked=true;nodes.get('login').elements={token:new Element('input')};
- const doc={documentElement:{lang:'zh-CN'},getElementById:id=>{assert(nodes.has(id),'Missing DOM id '+id);return nodes.get(id)},createElement:tag=>new Element(tag),querySelector:s=>s==='.editor-body'?bodyWrapper:s.includes('[name="kind"][value=')?radios.find(r=>s.includes('"'+r.value+'"')):s==='[name="kind"]:checked'?radios.find(r=>r.checked):null,querySelectorAll:s=>s==='[data-i18n]'?localized:s==='[data-placeholder]'?placeholders:s==='[name="kind"]'?radios:s==='[data-format]'?formats:[]};
- let uploaded=0,provider={providers:[],active:''},saved,held;
+ const doc={documentElement:Object.assign(new Element('html'),{lang:'zh-CN'}),getElementById:id=>{assert(nodes.has(id),'Missing DOM id '+id);return nodes.get(id)},createElement:tag=>new Element(tag),querySelector:s=>s==='.editor-body'?bodyWrapper:s.includes('[name="kind"][value=')?radios.find(r=>s.includes('"'+r.value+'"')):s==='[name="kind"]:checked'?radios.find(r=>r.checked):null,querySelectorAll:s=>s==='[data-i18n]'?localized:s==='[data-placeholder]'?placeholders:s==='[name="kind"]'?radios:s==='[data-format]'?formats:[]};
+ let uploaded=0,provider={providers:[],active:''},saved,held,modelRequest,aiRequest;
  const response=value=>({ok:true,status:200,text:async()=>JSON.stringify(value)});
  const context=vm.createContext({document:doc,console,FormData,File,Blob,crypto:require('node:crypto').webcrypto,localStorage:{getItem(){return null},setItem(){}},location:{},confirm:()=>true,prompt:()=>null,setInterval:()=>0,clearInterval(){},addEventListener(){},fetch:async(url,options={})=>{
   const input=options.body&&!(options.body instanceof FormData)?JSON.parse(options.body):null;
@@ -33,12 +33,13 @@ async function setup(){
   if(url==='/api/jobs')return response({jobs:[],deployed:'',target:''});
   if(url==='/api/media'){uploaded++;if(held)await held;return response({id:'f'.repeat(64),reference:'asset:'+'f'.repeat(64)})}
   if(url==='/api/ai/settings'){if(input)provider={...input,providers:input.providers.map(p=>({...p,apiKey:undefined,hasKey:true}))};return response(provider)}
-  if(url==='/api/ai/generate')return response(input.task==='tags'?{tags:['OpenWrt','Networking']}:{title:'English title',summary:'English summary',body:'English body\n'+input.body,tags:['OpenWrt','Networking']});
+  if(url==='/api/ai/models'){modelRequest=input;return response({models:['org/model-a','model-b']})}
+  if(url==='/api/ai/generate'){aiRequest=input;return response(input.task==='tags'?{tags:['OpenWrt','Networking']}:{title:'English title',summary:'English summary',body:'English body\n'+input.body,tags:['OpenWrt','Networking']})}
   throw Error('Unexpected test request '+url)
  }});
  context.window=context;for(const name of ['i18n.js','markdown.js','app.js','ai.js'])vm.runInContext(fs.readFileSync(path.join(root,'admin',name),'utf8'),context,{filename:name});
  const flush=async()=>{for(let i=0;i<8;i++)await new Promise(setImmediate)};await flush();
- return {nodes,context,formats,flush,evaluate:s=>vm.runInContext(s,context),holdUpload(){let release;held=new Promise(r=>release=r);return ()=>{held=null;release()}},get uploads(){return uploaded},get saved(){return saved},configure(){provider={providers:[{id:'test',name:'Test',model:'test',baseUrl:'https://invalid.example/v1'}],active:'test'}}};
+ return {nodes,context,formats,flush,evaluate:s=>vm.runInContext(s,context),holdUpload(){let release;held=new Promise(r=>release=r);return ()=>{held=null;release()}},get uploads(){return uploaded},get saved(){return saved},get modelRequest(){return modelRequest},get aiRequest(){return aiRequest},get provider(){return provider},configure(){provider={providers:[{id:'test',name:'Test',model:'test',baseUrl:'https://invalid.example/v1'}],active:'test'}}};
 }
 test('Bilingual editing, paste image upload and draft serialization',async()=>{
  const app=await setup();app.nodes.get('title').value='中文标题';app.nodes.get('body').value='中文正文';app.nodes.get('body').selectionStart=app.nodes.get('body').selectionEnd=4;
@@ -52,8 +53,50 @@ test('Bilingual editing, paste image upload and draft serialization',async()=>{
 });
 test('Invalid clipboard image is removed from the editor without changing text',async()=>{
  const app=await setup();app.nodes.get('body').value='Keep this text';app.nodes.get('body').selectionStart=app.nodes.get('body').selectionEnd=14;
- await app.evaluate('insertImages([new File([new Uint8Array(9*1024*1024)],"huge.png",{type:"image/png"})])');assert.match(app.nodes.get('body').value,/Keep this text/);assert.doesNotMatch(app.nodes.get('body').value,/upload-/);assert.equal(app.uploads,0);assert.match(app.nodes.get('message').textContent,/8 MiB/);
+ await app.evaluate('insertImages([new File([new Uint8Array(21*1024*1024)],"huge.png",{type:"image/png"})])');assert.match(app.nodes.get('body').value,/Keep this text/);assert.doesNotMatch(app.nodes.get('body').value,/upload-/);assert.equal(app.uploads,0);assert.match(app.nodes.get('message').textContent,/20 MiB/);
 });
-test('BYOK controls translate and generate the project first, without publishing',async()=>{
- const app=await setup();app.configure();app.nodes.get('title').value='中文标题';app.nodes.get('body').value='需要翻译的正文';app.nodes.get('ai-note').value='OpenWrt 的校园网配置';await app.evaluate('generate("translate")');assert.equal(app.nodes.get('title').value,'English title');assert.match(app.nodes.get('body').value,/English body/);assert.equal(app.saved,undefined);await app.evaluate('generate("tags")');assert.equal(app.nodes.get('project-name').value,'OpenWrt');assert.equal(app.nodes.get('tags').value,'Networking');
+test('Translation and tag suggestions fill separate fields without saving', async () => {
+ const app = await setup();
+ app.configure();
+ const node = id => app.nodes.get(id);
+ node('title').value = '中文标题';
+ node('body').value = '需要翻译的正文';
+ node('project-name').value = 'Original project';
+ node('project-name-en').value = 'English project';
+ node('tags').value = 'Original tag';
+ node('ai-note').value = 'OpenWrt 的校园网配置';
+ assert.equal(node('ai-translate').textContent, '翻译成英文');
+ await node('ai-translate').onclick();
+ assert.equal(app.aiRequest.instruction, '');
+ assert.deepEqual(app.aiRequest.tags, []);
+ assert.equal(node('title').value, 'English title');
+ assert.match(node('body').value, /English body/);
+ assert.equal(node('ai-translate').textContent, '翻译成中文');
+ assert.equal(node('project-name').value, 'Original project');
+ assert.equal(node('project-name-en').value, 'English project');
+ assert.equal(node('tags').value, 'Original tag');
+ await node('ai-tags').onclick();
+ assert.equal(app.aiRequest.instruction, 'OpenWrt 的校园网配置');
+ assert.equal(node('project-name').value, 'OpenWrt');
+ assert.equal(node('tags').value, 'Networking');
+ assert.equal(node('title').value, 'English title');
+ assert.match(node('body').value, /English body/);
+ assert.equal(app.saved, undefined);
+});
+test('Fetch and save a model before the provider exists', async () => {
+ const app = await setup();
+ const node = id => app.nodes.get(id);
+ await node('ai-settings-open').onclick();
+ node('provider-base').value = 'https://invalid.example/v1';
+ node('provider-key').value = 'test-secret';
+ await node('provider-fetch-models').onclick();
+ assert.deepEqual(app.modelRequest, {providerId:'',baseUrl:'https://invalid.example/v1',apiKey:'test-secret'});
+ assert.equal(app.provider.providers.length, 0);
+ assert.equal(node('provider-model-list-row').hidden, false);
+ assert.equal(node('provider-model').value, '');
+ node('provider-model-list').value = 'org/model-a';
+ node('provider-model-list').onchange();
+ await node('provider-form').onsubmit();
+ assert.equal(app.provider.providers[0].model, 'org/model-a');
+ assert.equal(node('ai-dialog').open, false);
 });

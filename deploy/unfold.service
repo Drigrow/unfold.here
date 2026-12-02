@@ -1,19 +1,24 @@
+# Example defaults; setup.sh generates the actual unit from installation settings.
 [Unit]
 Description=Unfold personal publishing service
-After=network.target
+Wants=network-online.target
+After=network-online.target
 [Service]
 User=unfold
 Group=unfold
-WorkingDirectory=/opt/unfold
-EnvironmentFile=/etc/unfold.env
-ExecStart=/opt/unfold/bin/unfold
+WorkingDirectory=/opt/unfold/current
+EnvironmentFile=/etc/unfold/unfold.env
+ExecStart=/opt/unfold/current/bin/unfold
 Restart=on-failure
+RestartSec=3
+TimeoutStopSec=30
+UMask=0077
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict
 ProtectHome=true
 ReadWritePaths=/var/lib/unfold
 MemoryMax=192M
-TasksMax=32
+TasksMax=64
 [Install]
 WantedBy=multi-user.target

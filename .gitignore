@@ -13,3 +13,6 @@ site/.integration-*/
 scripts/__pycache__/
 preview/
 artifacts/
+deploy/__pycache__/
+tests/__pycache__/
+site/.bundle-bootstrap/

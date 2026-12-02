@@ -1,8 +1,19 @@
 ---
 import Layout from '../../../layouts/Layout.astro';
 import EntryList from '../../../components/EntryList.astro';
-import {entries,base,t,tagName} from '../../../lib/content';
-export async function getStaticPaths(){const all=(await entries()).filter(e=>e.data.kind!=='photo');return [...new Set(all.map(e=>e.data.tags[0]).filter(Boolean))].map(tag=>({params:{tag},props:{tag}}))}
-const {tag}=Astro.props,all=(await entries()).filter(e=>e.data.kind!=='photo'&&e.data.tags[0]===tag);
+import { getProjectGroups } from '../../../lib/content-api';
+import { base, t } from '../../../lib/content';
+
+export async function getStaticPaths() {
+  const groups = await getProjectGroups();
+  return groups.map((group) => ({ params: { tag: group.raw }, props: { group } }));
+}
+
+const { group } = Astro.props;
 ---
-<Layout title={tagName(all[0],tag)}><a class="eyebrow" href={`${base}/projects/`}>← {t('全部项目','All projects')}</a><h1>{tagName(all[0],tag)}</h1><p class="page-description">{all.length} {t('篇相关文章','related articles')}</p><EntryList items={all}/></Layout>
+<Layout title={group.name}>
+  <a class="eyebrow" href={`${base}/projects/`}>← {t('全部项目', 'All projects')}</a>
+  <h1>{group.name}</h1>
+  <p class="page-description">{group.count} {t('篇相关文章', 'related articles')}</p>
+  <EntryList items={group.items} />
+</Layout>

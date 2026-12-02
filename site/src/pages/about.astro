@@ -1,5 +1,19 @@
 ---
 import Layout from '../layouts/Layout.astro';
-import {t} from '../lib/content';
+import { t } from '../lib/content';
 ---
-<Layout title={t('关于','About')}><article class="reading prose"><h1 class="page-title">{t('关于','About')}</h1><p>{t('这里是 Changxin 的个人博客。','This is Changxin’s personal blog.')}</p><p>{t('记录技术实践、摄影和个人项目。','A place for technical notes, photography and personal projects.')}</p></article></Layout>
+<Layout title={t('关于', 'About')}>
+  <article class="reading prose">
+    <h1 class="page-title">{t('关于', 'About')}</h1>
+    <p>{t('这里是 Drigrow 的个人博客。', 'This is Drigrow’s personal blog.')}</p>
+    <p>{t('记录技术实践、摄影和个人项目。', 'A place for technical notes, photography and personal projects.')}</p>
+    <p>
+      {t('除非另有说明，本站文字与摄影作品均采用 ', 'Unless otherwise noted, all writing and photography on this site are distributed under ')}
+      <a href={`https://creativecommons.org/licenses/by-nc-sa/4.0/${t('deed.zh-hans', '')}`} rel="license noopener noreferrer" target="_blank">CC BY-NC-SA 4.0</a>
+      {t(' 协议发布；本站源码基于 MIT 协议开源于 ', '; the site software is open-sourced under the MIT License at ')}
+      <a href="https://github.com/Drigrow/unfold.here" rel="noopener noreferrer" target="_blank">github.com/Drigrow/unfold.here</a>
+      {t('。', '.')}
+    </p>
+    <p>GitHub：<a href="https://github.com/Drigrow" rel="noopener noreferrer" target="_blank">github.com/Drigrow</a></p>
+  </article>
+</Layout>

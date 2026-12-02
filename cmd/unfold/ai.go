@@ -10,6 +10,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"time"
 )
@@ -44,6 +45,101 @@ type AIResult struct {
 	Tags    []string `json:"tags"`
 }
 
+func providerBase(raw string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || u.Hostname() == "" || (u.Scheme != "https" && u.Scheme != "http") ||
+		u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" {
+		return "", errors.New("invalid provider URL")
+	}
+	base := strings.TrimRight(u.String(), "/")
+	path := strings.TrimRight(u.EscapedPath(), "/")
+	for _, endpoint := range []string{"/chat/completions", "/models"} {
+		if strings.HasSuffix(path, endpoint) {
+			return strings.TrimSuffix(base, endpoint), nil
+		}
+	}
+	return base, nil
+}
+
+func (s *Server) aiModels(w http.ResponseWriter, r *http.Request) {
+	var input struct {
+		ProviderID string `json:"providerId"`
+		BaseURL    string `json:"baseUrl"`
+		APIKey     string `json:"apiKey"`
+	}
+	if err := decode(w, r, &input); err != nil {
+		fail(w, 400, err)
+		return
+	}
+	base, err := providerBase(input.BaseURL)
+	if err != nil {
+		fail(w, 400, err)
+		return
+	}
+	key := strings.TrimSpace(input.APIKey)
+	if key == "" && input.ProviderID != "" {
+		s.mu.Lock()
+		config, err := s.aiSettings()
+		s.mu.Unlock()
+		if err != nil {
+			fail(w, 500, errors.New("cannot read AI settings"))
+			return
+		}
+		for _, provider := range config.Providers {
+			if provider.ID != input.ProviderID {
+				continue
+			}
+			if savedBase, err := providerBase(provider.BaseURL); err == nil && savedBase == base {
+				key = provider.APIKey
+			}
+			break
+		}
+	}
+	request, err := http.NewRequestWithContext(r.Context(), http.MethodGet, base+"/models", nil)
+	if err != nil {
+		fail(w, 400, errors.New("invalid provider URL"))
+		return
+	}
+	request.Header.Set("Accept", "application/json")
+	if key != "" {
+		request.Header.Set("Authorization", "Bearer "+key)
+	}
+	client := http.Client{Timeout: 15 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	}}
+	response, err := client.Do(request)
+	if err != nil {
+		fail(w, 502, errors.New("AI provider connection failed or timed out"))
+		return
+	}
+	defer response.Body.Close()
+	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		fail(w, 502, fmt.Errorf("model list endpoint returned HTTP %d", response.StatusCode))
+		return
+	}
+	var result struct {
+		Data []struct {
+			ID string `json:"id"`
+		} `json:"data"`
+	}
+	raw, err := io.ReadAll(io.LimitReader(response.Body, (2<<20)+1))
+	if err != nil || len(raw) > 2<<20 || json.Unmarshal(raw, &result) != nil || result.Data == nil {
+		fail(w, 502, errors.New("provider returned an invalid model list"))
+		return
+	}
+	models := []string{}
+	seen := map[string]bool{}
+	for _, model := range result.Data {
+		id := strings.TrimSpace(model.ID)
+		if id != "" && !seen[id] {
+			models = append(models, id)
+			seen[id] = true
+		}
+	}
+	sort.Strings(models)
+	send(w, 200, map[string][]string{"models": models})
+}
+
 func (s *Server) aiSettings() (AISettings, error) {
 	config := AISettings{Providers: []AIProvider{}}
 	err := readJSON(filepath.Join(s.root, "settings", "ai.json"), &config)
@@ -53,6 +149,10 @@ func (s *Server) aiSettings() (AISettings, error) {
 	return config, err
 }
 func (s *Server) aiAPI(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/api/ai/models" && r.Method == http.MethodPost {
+		s.aiModels(w, r)
+		return
+	}
 	if r.URL.Path == "/api/ai/settings" {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -85,12 +185,13 @@ func (s *Server) aiAPI(w http.ResponseWriter, r *http.Request) {
 				if p.ID == "" {
 					p.ID = id()
 				}
-				u, e := url.Parse(strings.TrimSpace(p.BaseURL))
-				if e != nil || u.Host == "" || (u.Scheme != "https" && u.Scheme != "http") || u.User != nil || u.RawQuery != "" || u.Fragment != "" || strings.TrimSpace(p.Model) == "" || seen[p.ID] {
+				base, err := providerBase(p.BaseURL)
+				p.Model = strings.TrimSpace(p.Model)
+				if err != nil || p.Model == "" || seen[p.ID] {
 					fail(w, 400, errors.New("invalid provider URL or model"))
 					return
 				}
-				p.BaseURL = strings.TrimRight(u.String(), "/")
+				p.BaseURL = base
 				p.Name = strings.TrimSpace(p.Name)
 				if p.Name == "" {
 					p.Name = p.Model
@@ -98,9 +199,13 @@ func (s *Server) aiAPI(w http.ResponseWriter, r *http.Request) {
 				seen[p.ID] = true
 				if p.APIKey == "" {
 					for _, previous := range old.Providers {
-						if previous.ID == p.ID {
+						if previous.ID != p.ID {
+							continue
+						}
+						if previousBase, err := providerBase(previous.BaseURL); err == nil && previousBase == base {
 							p.APIKey = previous.APIKey
 						}
+						break
 					}
 				}
 				p.HasKey = false

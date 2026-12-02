@@ -3,7 +3,7 @@
 **English** · [简体中文](USAGE.zh-CN.md)
 
 
-Run `python scripts/start_local.py` from the project root. It starts the server and build worker and prints the admin address and access key. Keep the window open. Press Ctrl+C to stop, then run it again to restart. If an older server occupies port 8080, stop it first or use `--port 8081`.
+Install dependencies once with `npm ci` in `site/`. From the project root, run `python scripts/start_local.py --open`. It starts the server and build worker, picks an available local port, and opens `/admin/`. Sign in with the access key printed in the terminal. Keep the window open; press Ctrl+C to stop. The static sample preview supports browsing only.
 
 Use the top-right language switch for the interface. The editor’s Chinese and English tabs edit two versions of the same entry. Missing English text is shown with an explicit original-text notice on the English site.
 

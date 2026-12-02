@@ -2,17 +2,57 @@
 import Layout from '../../layouts/Layout.astro';
 import EntryList from '../../components/EntryList.astro';
 import PhotoList from '../../components/PhotoList.astro';
-import {entries,base,t,projectLink,tagName} from '../../lib/content';
-export function getStaticPaths(){return ['posts','photos','projects'].map(section=>({params:{section}}))}
-const current=Astro.params.section,all=await entries();
-const writing=all.filter(e=>e.data.kind!=='photo');
-const groups=[...new Set(writing.map(e=>e.data.tags[0]).filter(Boolean))];
-const ungrouped=writing.filter(e=>!e.data.tags[0]);
-const title=current==='photos'?t('摄影','Photography'):current==='projects'?t('项目','Projects'):t('文章','Writing');
+import { getEntrySummaries, getProjectGroups } from '../../lib/content-api';
+import { t } from '../../lib/content';
+
+export function getStaticPaths() {
+  return ['posts', 'photos', 'projects'].map((section) => ({ params: { section } }));
+}
+
+const current = Astro.params.section;
+const [all, groups] = await Promise.all([getEntrySummaries(), getProjectGroups()]);
+const writing = all.filter((e) => e.kind !== 'photo');
+const ungrouped = writing.filter((e) => !e.project);
+const title = current === 'photos' ? t('摄影', 'Photography') : current === 'projects' ? t('项目', 'Projects') : t('文章', 'Writing');
 ---
-<Layout title={title}><h1 class="page-title">{title}</h1>
-{current==='posts'&&<><p class="page-description">{t('全部文章，按时间排列。','All writing, in chronological order.')}</p><EntryList items={writing}/></>}
-{current==='photos'&&<><p class="page-description">{t('相册、照片与拍摄记录。','Photo stories, albums and notes from behind the camera.')}</p><PhotoList items={all.filter(e=>e.data.kind==='photo')}/></>}
-{current==='projects'&&<><p class="page-description">{t('按项目整理文章。','Writing, grouped by project.')}</p><div class="project-grid">{groups.map(tag=>{const items=writing.filter(e=>e.data.tags[0]===tag);return <section class="project-group"><h2><a href={projectLink(tag)}>{tagName(items[0],tag)}</a></h2><p class="meta">{items.length} {t('篇文章','articles')}</p>{items.slice(0,4).map(e=><p><a href={`${base}/${e.data.kind==='project'?'projects':'posts'}/${e.data.slug}/`}>{e.data.title}</a></p>)}<a class="eyebrow" href={projectLink(tag)}>{t('查看全部','View all')} →</a></section>})}</div>
-{ungrouped.length>0&&<section class="ungrouped"><h2>{t('其他文章','Other writing')}</h2><EntryList items={ungrouped}/></section>}{!writing.length&&<p class="empty">{t('发布文章并指定所属项目后，会在这里自动归档。','Published articles with a project will appear here automatically.')}</p>}</>}
+<Layout title={title}>
+  <h1 class="page-title">{title}</h1>
+  {current === 'posts' && (
+    <>
+      <p class="page-description">{t('全部文章，按时间排列。', 'All writing, in chronological order.')}</p>
+      <EntryList items={writing} />
+    </>
+  )}
+  {current === 'photos' && (
+    <>
+      <p class="page-description">{t('相册、照片与拍摄记录。', 'Photo stories, albums and notes from behind the camera.')}</p>
+      <PhotoList items={all.filter((e) => e.kind === 'photo')} />
+    </>
+  )}
+  {current === 'projects' && (
+    <>
+      <p class="page-description">{t('按项目整理文章。', 'Writing, grouped by project.')}</p>
+      <div class="project-grid">
+        {groups.map((group) => (
+          <section class="project-group">
+            <h2><a href={group.url}>{group.name}</a></h2>
+            <p class="meta">{group.count} {t('篇文章', 'articles')}</p>
+            {group.items.slice(0, 4).map((e) => (
+              <p><a href={e.url}>{e.title}</a></p>
+            ))}
+            <a class="eyebrow" href={group.url}>{t('查看全部', 'View all')} →</a>
+          </section>
+        ))}
+      </div>
+      {ungrouped.length > 0 && (
+        <section class="ungrouped">
+          <h2>{t('其他文章', 'Other writing')}</h2>
+          <EntryList items={ungrouped} />
+        </section>
+      )}
+      {!writing.length && (
+        <p class="empty">{t('发布文章并指定所属项目后，会在这里自动归档。', 'Published articles with a project will appear here automatically.')}</p>
+      )}
+    </>
+  )}
 </Layout>

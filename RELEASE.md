@@ -1,3 +1,18 @@
+# Flat frontend and server lifecycle
+
+## Changes — 2026-12-02
+
+- Refined the flat frontend with system-font typography, a blue accent, clearer article lists, original-ratio photography frames, and shared admin styling. Both language builds remain available.
+- Added Linux setup, update and uninstall scripts with dependency preparation, a dedicated service account, systemd startup/restart, private backups and health-check rollback.
+- Added explicit own-proxy, direct IP:port and optional managed Caddy modes. Caddy can be enabled later without fetching application code. DNS and firewall rules remain user-managed.
+- Added cross-platform Linux server packaging with a precompiled Go binary and an empty bilingual bootstrap site.
+- Added authenticated published-only site rebuilds after application updates, retaining private drafts and the current public release until a build succeeds.
+- Documented service controls, external and optional local workers, configuration changes, rollback and uninstall in `deploy/README.md`.
+
+Validation: deployment regression tests, bilingual sample/bootstrap builds, Go tests including real Astro publishing/preview integration, `go vet`, and admin regression tests. Actual Linux/systemd/Caddy installation and browser visual inspection were unavailable in this Windows execution environment.
+
+---
+
 # Bilingual publishing and editor update
 
 ## Changes — 2026-12-02

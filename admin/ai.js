@@ -1,8 +1,181 @@
 let providers={providers:[],active:''},selectedProvider='';
-function providerFields(id){selectedProvider=id;const p=providers.providers.find(p=>p.id===id)||{};$('provider-name').value=p.name||'';$('provider-base').value=p.baseUrl||'';$('provider-model').value=p.model||'';$('provider-key').value='';$('provider-key').placeholder=p.hasKey?T('已保存，留空保留','Key saved; leave blank to keep'):'';$('provider-json').checked=!!p.jsonMode}
+let modelListRequest = 0;
+
+function providerStatus(message) {
+  $('provider-status').textContent = message;
+}
+
+function resetModelList() {
+  modelListRequest++;
+  $('provider-model-list').replaceChildren();
+  $('provider-model-list-row').hidden = true;
+  $('provider-fetch-models').disabled = false;
+  providerStatus('');
+}
+
+function providerFields(id) {
+  selectedProvider = id;
+  const provider = providers.providers.find(item => item.id === id) || {};
+  $('provider-name').value = provider.name || '';
+  $('provider-base').value = provider.baseUrl || '';
+  $('provider-model').value = provider.model || '';
+  $('provider-key').value = '';
+  $('provider-key').placeholder = provider.hasKey ? T('已保存，留空保留', 'Key saved; leave blank to keep') : '';
+  $('provider-json').checked = !!provider.jsonMode;
+  resetModelList();
+}
+
+async function fetchProviderModels() {
+  const base = $('provider-base');
+  if (!base.reportValidity()) return;
+  resetModelList();
+  const request = modelListRequest;
+  $('provider-fetch-models').disabled = true;
+  providerStatus(T('正在向服务商拉取模型…', 'Fetching models from the provider…'));
+  try {
+    const {models} = await api('/api/ai/models', {
+      method: 'POST',
+      body: JSON.stringify({providerId: selectedProvider, baseUrl: base.value.trim(), apiKey: $('provider-key').value.trim()})
+    });
+    if (request !== modelListRequest) return;
+    if (!models.length) {
+      providerStatus(T('服务商未返回模型。你可以手动输入模型 ID。', 'The provider listed no models. You can enter a model ID manually.'));
+      return;
+    }
+    const list = $('provider-model-list');
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = T('选择模型…', 'Select a model…');
+    list.append(placeholder);
+    for (const model of models) {
+      const option = document.createElement('option');
+      option.value = model;
+      option.textContent = model;
+      list.append(option);
+    }
+    const current = $('provider-model').value.trim();
+    list.value = models.includes(current) ? current : '';
+    $('provider-model-list-row').hidden = false;
+    providerStatus(T('已拉取 ' + models.length + ' 个模型。', 'Models found: ' + models.length));
+  } catch (error) {
+    if (request !== modelListRequest) return;
+    const status = error.message.match(/model list endpoint returned HTTP (\d+)/)?.[1];
+    if (status === '401' || status === '403') {
+      providerStatus(T('服务商拒绝访问，请检查 API Key 和模型列表权限（HTTP ' + status + '）。', 'The provider refused access. Check your API key and model-list permissions (HTTP ' + status + ').'));
+    } else if (status === '404' || status === '405') {
+      providerStatus(T('此地址没有可用的 /models 接口。请检查 API 地址，或手动输入模型 ID。', 'No /models endpoint is available at this URL. Check the API base URL or enter a model ID manually.'));
+    } else if (error.message.includes('invalid model list')) {
+      providerStatus(T('服务商返回的模型列表格式无法识别。可手动输入模型 ID。', 'The provider returned an unrecognized model list. You can enter a model ID manually.'));
+    } else {
+      providerStatus(friendly(error));
+    }
+  } finally {
+    if (request === modelListRequest) $('provider-fetch-models').disabled = false;
+  }
+}
+
+$('provider-fetch-models').onclick = fetchProviderModels;
+$('provider-base').oninput = resetModelList;
+$('provider-key').oninput = resetModelList;
+$('provider-model-list').onchange = () => {
+  const model = $('provider-model-list').value;
+  if (model) $('provider-model').value = model;
+};
+$('provider-model').oninput = () => {
+  const value = $('provider-model').value;
+  const list = $('provider-model-list');
+  if (!Array.from(list.options).some(option => option.value === value)) list.value = '';
+  else list.value = value;
+};
 function renderProviders(){$('provider-select').replaceChildren();const blank=document.createElement('option');blank.value='';blank.textContent=T('新增服务','Add provider');$('provider-select').append(blank);for(const p of providers.providers){const o=document.createElement('option');o.value=p.id;o.textContent=p.name+' · '+p.model;$('provider-select').append(o)}$('provider-select').value=selectedProvider}
 $('ai-settings-open').onclick=action(async()=>{providers=await api('/api/ai/settings');selectedProvider=providers.active;renderProviders();providerFields(selectedProvider);$('ai-dialog').showModal()});$('provider-select').onchange=()=>providerFields($('provider-select').value);$('provider-new').onclick=()=>{selectedProvider='';renderProviders();providerFields('')};$('ai-close').onclick=()=>$('ai-dialog').close();
-$('provider-form').onsubmit=action(async()=>{if(!$('provider-form').reportValidity())return;const p={id:selectedProvider||crypto.randomUUID().replaceAll('-',''),name:$('provider-name').value.trim(),baseUrl:$('provider-base').value.trim(),model:$('provider-model').value.trim(),apiKey:$('provider-key').value,jsonMode:$('provider-json').checked};const next=providers.providers.filter(x=>x.id!==p.id).concat(p);providers=await api('/api/ai/settings',{method:'PUT',body:JSON.stringify({providers:next,active:p.id})});selectedProvider=p.id;renderProviders();providerFields(p.id);$('ai-dialog').close();notice(T('AI 服务已保存。','AI provider saved.'))});
+$('provider-form').onsubmit = action(async () => {
+  if (!$('provider-form').reportValidity()) return;
+  const provider = {
+    id: selectedProvider || crypto.randomUUID().replaceAll('-', ''),
+    name: $('provider-name').value.trim(),
+    baseUrl: $('provider-base').value.trim(),
+    model: $('provider-model').value.trim(),
+    apiKey: $('provider-key').value.trim(),
+    jsonMode: $('provider-json').checked
+  };
+  const next = providers.providers.filter(item => item.id !== provider.id).concat(provider);
+  try {
+    providers = await api('/api/ai/settings', {
+      method: 'PUT',
+      body: JSON.stringify({providers: next, active: provider.id})
+    });
+  } catch (error) {
+    resetModelList();
+    providerStatus(friendly(error));
+    return;
+  }
+  selectedProvider = provider.id;
+  renderProviders();
+  providerFields(provider.id);
+  $('ai-dialog').close();
+  notice(T('AI 服务已保存：' + provider.model, 'AI provider saved: ' + provider.model));
+});
 $('provider-remove').onclick=action(async()=>{if(!selectedProvider||!confirm(T('确定删除这个服务配置？','Delete this provider configuration?')))return;const next=providers.providers.filter(p=>p.id!==selectedProvider);providers=await api('/api/ai/settings',{method:'PUT',body:JSON.stringify({providers:next,active:next[0]?.id||''})});selectedProvider=providers.active;renderProviders();providerFields(selectedProvider)});
-async function generate(task){if(pending)throw Error(T('请等图片上传完成。','Wait for uploads to finish.'));capture();const source=language,target=source==='zh'?'en':'zh';if(task==='translate'&&(texts[target].title||texts[target].body)&&!confirm(T('另一语言已有内容，用翻译结果替换？','Replace the existing content in the other language?')))return;if(task==='tags'&&tags().length&&!confirm(T('用模型建议替换当前项目和标签？','Replace the current project and tags with the suggestions?')))return;const config=await api('/api/ai/settings');if(!config.providers.length)throw Error(T('先打开 AI 设置，填写服务地址、模型和密钥。','Open AI settings and configure a provider, model and key first.'));notice(T('模型正在处理，请稍候…','The model is working…'));const result=await api('/api/ai/generate',{method:'POST',body:JSON.stringify({task,sourceLanguage:source,title:texts[source].title||'',summary:texts[source].summary||'',body:texts[source].body||'',tags:source==='en'&&englishTags.length?englishTags:tags(),instruction:$('ai-note').value})});if(task==='translate'){texts[target]={title:result.title,summary:result.summary,body:result.body};if(result.tags?.length){if(target==='en'){englishTags=result.tags;$('project-name-en').value=result.tags[0]}else if(!tags().length){$('project-name').value=result.tags[0];$('tags').value=result.tags.slice(1).join(', ')}}language=target;showText();renderPhotos()}else{$('project-name').value=result.tags[0]||'';$('tags').value=result.tags.slice(1).join(', ')}changed();notice(T('结果已填入草稿，请检查后保存。','Result added to the draft. Review it before saving.'))}
-$('ai-translate').onclick=action(()=>generate('translate'));$('ai-tags').onclick=action(()=>generate('tags'));
+async function generate(task) {
+  const translating = task === 'translate';
+  const status = $(translating ? 'ai-translation-status' : 'ai-tag-status');
+  status.textContent = '';
+  if (pending) {
+    status.textContent = T('请等图片上传完成。', 'Wait for image uploads to finish.');
+    return;
+  }
+  capture();
+  const source = language;
+  const target = translationTarget();
+  const targetName = contentLanguageName(target);
+  const {title = '', summary = '', body = ''} = texts[source];
+  const note = translating ? '' : $('ai-note').value.trim();
+  if (![title, summary, body, note].some(value => value.trim())) {
+    status.textContent = translating
+      ? T('先填写要翻译的内容。', 'Add some text to translate first.')
+      : T('先写一点文章内容，或填写建议要求。', 'Add some article text or guidance first.');
+    return;
+  }
+  if (translating && Object.values(texts[target]).some(value => value.trim()) && !confirm(T(
+    targetName + '草稿已有内容，用翻译结果替换标题、简介和正文？',
+    'Replace the title, summary and body in the existing ' + targetName + ' draft?'
+  ))) return;
+  if (!translating && tags().length && !confirm(T(
+    '用建议替换上方的「所属项目」和「其他标签」？',
+    'Replace the project and tags above with the suggestions?'
+  ))) return;
+
+  status.textContent = translating
+    ? T('正在翻译成' + targetName + '…', 'Translating to ' + targetName + '…')
+    : T('正在建议项目与标签…', 'Generating project and tag suggestions…');
+  try {
+    const result = await api('/api/ai/generate', {
+      method: 'POST',
+      body: JSON.stringify({
+        task, sourceLanguage: source, title, summary, body,
+        tags: translating ? [] : source === 'en' && englishTags.length ? englishTags : tags(),
+        instruction: note
+      })
+    });
+    if (translating) {
+      texts[target] = {title: result.title, summary: result.summary, body: result.body};
+      language = target;
+      showText();
+      renderPhotos();
+      status.textContent = T(
+        '已切到' + targetName + '草稿。检查译文后可保存。',
+        'Switched to the ' + targetName + ' draft. Review the translation before saving.'
+      );
+    } else {
+      $('project-name').value = result.tags[0] || '';
+      $('tags').value = result.tags.slice(1).join(', ');
+      status.textContent = T('建议已填入上方，可以直接修改。', 'Suggestions are filled in above and ready to edit.');
+    }
+    changed();
+  } catch (error) {
+    status.textContent = friendly(error);
+  }
+}
+$('ai-translate').onclick = action(() => generate('translate'));
+$('ai-tags').onclick = action(() => generate('tags'));

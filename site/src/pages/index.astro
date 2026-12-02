@@ -2,10 +2,42 @@
 import Layout from '../layouts/Layout.astro';
 import EntryList from '../components/EntryList.astro';
 import PhotoList from '../components/PhotoList.astro';
-import {entries,base,t} from '../lib/content';
-const all=await entries(),writing=all.filter(e=>e.data.kind!=='photo'),photos=all.filter(e=>e.data.kind==='photo');
+import { getEntrySummaries, getProjectGroups } from '../lib/content-api';
+import { base, t } from '../lib/content';
+
+const [all, projectGroups] = await Promise.all([getEntrySummaries(), getProjectGroups()]);
+const writing = all.filter((e) => e.kind !== 'photo');
+const photos = all.filter((e) => e.kind === 'photo');
+const projects = projectGroups.slice(0, 4);
 ---
-<Layout><section class="intro"><h1>{t('Changxin 的个人博客','Changxin’s personal blog')}</h1><p>{t('技术实践、摄影，以及正在做的项目。','Notes on technology, photographs and ongoing projects.')}</p></section>
-<section><div class="section-label"><h2>{t('最近文章','Recent writing')}</h2><a href={`${base}/posts/`}>{t('全部文章','All writing')} ↗</a></div><EntryList items={writing.slice(0,10)}/></section>
-{photos.length>0&&<section class="home-photos"><div class="section-label"><h2>{t('最近摄影','Recent photography')}</h2><a href={`${base}/photos/`}>{t('全部摄影','All photography')} ↗</a></div><PhotoList items={photos.slice(0,4)}/></section>}
+<Layout>
+  <section class="home-intro">
+    <div>
+      <p class="intro-eyebrow">unfold.here</p>
+      <h1>Drigrow</h1>
+      <p class="intro-description">{t('技术实践、摄影，以及正在做的项目。', 'Notes on technology, photography and ongoing projects.')}</p>
+    </div>
+    {projects.length > 0 && (
+      <aside class="intro-projects">
+        <h2>{t('按项目阅读', 'Browse by project')}</h2>
+        {projects.map((p) => <a href={p.url}>{p.name}</a>)}
+      </aside>
+    )}
+  </section>
+  <section>
+    <div class="section-label">
+      <h2>{t('最近文章', 'Recent writing')}</h2>
+      <a href={`${base}/posts/`}>{t('全部文章', 'All writing')}</a>
+    </div>
+    <EntryList items={writing.slice(0, 10)} />
+  </section>
+  {photos.length > 0 && (
+    <section class="home-photos">
+      <div class="section-label">
+        <h2>{t('最近摄影', 'Recent photography')}</h2>
+        <a href={`${base}/photos/`}>{t('全部摄影', 'All photography')}</a>
+      </div>
+      <PhotoList items={photos.slice(0, 4)} />
+    </section>
+  )}
 </Layout>

@@ -1,24 +1,232 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow"><title>Unfold · 内容管理</title><link rel="stylesheet" href="styles.css?v=2"></head><body>
-<header class="app-header"><a class="wordmark" href="/">unfold<span>.</span>here</a><span data-i18n="manager">内容管理</span><div class="header-actions"><a id="view-site" href="/" target="_blank" rel="noopener" data-i18n="viewSite">查看网站 ↗</a><button id="ui-zh" type="button" lang="zh-CN">中文</button><button id="ui-en" type="button" lang="en">English</button></div></header>
-<form id="login" class="login-card"><h1 data-i18n="signIn">登录内容管理</h1><label><span data-i18n="accessKey">访问密钥</span><input name="token" type="password" autocomplete="off" required></label><p class="help" data-i18n="accessHelp">填写启动后台时设置的管理密钥。</p><button class="primary" data-i18n="signInButton">登录</button></form>
-<p id="message" role="status" aria-live="polite"></p>
-<main id="workspace" class="admin-shell" hidden><aside class="sidebar"><button type="button" id="create" class="primary" data-i18n="create">＋ 新建内容</button><input id="entry-search" type="search" data-placeholder="findEntry" aria-label="Find content"><div id="entries"></div><button id="ai-settings-open" type="button" data-i18n="aiSettings">AI 设置</button><button id="backup" type="button" data-i18n="backup">下载完整备份</button><p class="help" data-i18n="backupHelp">包括文章、照片和修改历史。</p></aside>
-<section class="editor-section"><form id="editor">
-<div class="editor-top"><h1 data-i18n="editContent">编辑内容</h1><p id="state" class="save-state"></p></div>
-<fieldset class="kind-picker"><legend data-i18n="whatCreate">这次发布什么？</legend><label><input type="radio" name="kind" value="post" checked><span><strong data-i18n="article">文章</strong><small data-i18n="articleHelp">文字、技术记录或项目进展</small></span></label><label><input type="radio" name="kind" value="photo"><span><strong data-i18n="photo">摄影</strong><small data-i18n="photoHelp">以照片为主的相册与拍摄记录</small></span></label></fieldset>
-<div class="language-bar"><span data-i18n="contentVersion">正文版本</span><div role="tablist" aria-label="Content language"><button id="edit-zh" type="button" role="tab" aria-selected="true">中文</button><button id="edit-en" type="button" role="tab" aria-selected="false">English</button></div><span id="translation-state" class="help"></span></div>
-<label><span id="title-label">标题</span><input id="title" type="text" data-placeholder="titlePlaceholder" maxlength="160"></label>
-<label><span id="summary-label">简介（选填）</span><textarea id="summary" rows="2" data-placeholder="summaryPlaceholder"></textarea><small class="help" data-i18n="summaryHelp">显示在列表里，留空也可以。</small></label>
-<div id="article-group" class="field-grid"><label><span data-i18n="belongsTo">所属项目（选填）</span><input id="project-name" list="project-options" data-placeholder="projectExample"><datalist id="project-options"></datalist><small class="help" data-i18n="projectHelp">文章的第一个标签，项目页会自动把同名文章归在一起。</small></label><label><span data-i18n="otherTags">其他标签（选填）</span><input id="tags" data-placeholder="tagsExample"><small class="help" data-i18n="tagsHelp">用逗号分开，例如：校园网，路由器。</small></label></div>
-<label id="project-en-row" hidden><span data-i18n="projectEnglish">项目的英文名称（选填）</span><input id="project-name-en" placeholder="OpenWrt"><small class="help" data-i18n="projectEnglishHelp">中文与英文使用同一个项目，只改变显示名称。</small></label>
-<section class="ai-tools"><label><span data-i18n="aiNote">用自然语言描述项目或标签要求（选填）</span><input id="ai-note"></label><div><button type="button" id="ai-translate" data-i18n="aiTranslate">翻译到另一语言</button><button type="button" id="ai-tags" data-i18n="aiTags">生成项目与标签</button></div><p class="help" data-i18n="aiHint">只在点击时发送当前文字至你配置的服务，结果填入草稿。</p></section><div class="body-label"><label for="body" id="body-label">正文</label><label class="preview-toggle"><input id="show-preview" type="checkbox" checked><span data-i18n="livePreview">即时预览</span></label></div>
-<div class="toolbar" role="toolbar" aria-label="Text formatting"><button type="button" data-format="heading" data-i18n="heading">小标题</button><button type="button" data-format="bold" data-i18n="bold">加粗</button><button type="button" data-format="italic" data-i18n="italic">斜体</button><button type="button" data-format="list" data-i18n="list">列表</button><button type="button" data-format="quote" data-i18n="quote">引用</button><button type="button" data-format="link" data-i18n="link">链接</button><button type="button" data-format="code" data-i18n="code">代码</button><button type="button" id="insert-image" data-i18n="insertImage">插入图片</button><button type="button" id="import-button" data-i18n="importFile">导入正文文件</button></div>
-<input id="inline-files" type="file" accept="image/png,image/jpeg,image/gif" multiple hidden><input id="import" type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" hidden>
-<div class="editor-body"><textarea id="body" spellcheck="false" data-placeholder="bodyPlaceholder"></textarea><div id="live-preview" class="prose editor-preview"></div></div><p class="help" data-i18n="pasteHelp">直接输入文字即可。支持 Ctrl+V 粘贴截图、拖入图片；选中文字后可用上方按钮排版。</p>
-<section id="album-section" class="form-section" hidden><div class="section-heading"><h2 data-i18n="album">相册照片</h2><button type="button" id="add-photos" data-i18n="addPhotos">＋ 添加照片</button></div><p class="help" data-i18n="albumHelp">可一次选多张，调整顺序、设置封面，并为每张照片填写说明。</p><input id="album-files" type="file" accept="image/png,image/jpeg,image/gif" multiple hidden><div id="gallery"></div></section>
-<section class="form-section"><div class="section-heading"><h2 data-i18n="cover">封面（选填）</h2><button type="button" id="choose-cover" data-i18n="chooseCover">上传封面</button></div><input id="cover-file" type="file" accept="image/png,image/jpeg,image/gif" hidden><div id="cover-preview"></div><p class="help" data-i18n="coverHelp">用于列表和分享卡片。相册中的照片也可以直接设为封面。</p></section>
-<details class="advanced"><summary data-i18n="optionalSettings">网址与相关链接（选填）</summary><label><span data-i18n="address">文章网址</span><input id="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="openwrt-notes"><small class="help" data-i18n="addressHelp">留空会自动生成。自定义时用英文字母、数字和短横线，首次发布后固定。</small></label><div class="field-grid"><label><span data-i18n="sourceUrl">源码链接</span><input id="source-url" type="url" placeholder="https://github.com/…"></label><label><span data-i18n="demoUrl">演示链接</span><input id="demo-url" type="url" placeholder="https://…"></label></div><label><span data-i18n="stack">使用的技术（选填）</span><input id="stack" placeholder="Astro, Go"></label></details>
-<div class="action-bar"><button type="submit" data-i18n="save">保存草稿</button><button type="button" id="preview" data-i18n="preview">查看整页预览</button><button type="button" id="publish" class="primary" data-i18n="publish">发布</button><button type="button" id="withdraw" data-i18n="withdraw">撤回</button><button type="button" id="history" data-i18n="history">修改历史</button></div><p class="help" data-i18n="flowHelp">保存草稿不会改动已发布页面。先预览确认，再发布；构建完成后网站自动更新。</p>
-</form><div id="revisions"></div>
-<section class="form-section"><div class="section-heading"><h2 data-i18n="publishing">发布进度</h2><button type="button" id="refresh" data-i18n="refresh">刷新</button></div><p class="help" data-i18n="queueHelp">发布后会自动构建。若一直等待，请确认构建助手正在运行。</p><div id="jobs"></div></section>
-</section></main><dialog id="ai-dialog"><form id="provider-form"><div class="section-heading"><h2 data-i18n="aiSettings">AI 设置</h2><button type="button" id="ai-close" data-i18n="close">关闭</button></div><label><span data-i18n="provider">服务配置</span><select id="provider-select"></select></label><button type="button" id="provider-new" data-i18n="newProvider">新增服务</button><label><span data-i18n="providerName">名称</span><input id="provider-name" placeholder="My provider"></label><label><span data-i18n="baseUrl">API 地址</span><input id="provider-base" type="url" placeholder="https://api.example.com/v1" required><small class="help" data-i18n="baseHelp">填写服务商提供的 OpenAI 兼容地址，通常以 /v1 结尾。</small></label><label><span data-i18n="model">模型名称</span><input id="provider-model" placeholder="model-id" required></label><label><span data-i18n="apiKey">API Key</span><input id="provider-key" type="password" autocomplete="off"><small class="help" data-i18n="keyHelp">留空保留已保存的密钥。密钥仅保存在服务端，不回显。</small></label><label class="checkbox"><input id="provider-json" type="checkbox"><span data-i18n="jsonMode">模型支持 JSON 输出</span></label><p class="help" data-i18n="jsonHelp">支持时开启；若服务提示不支持 response_format，关闭后重试。</p><div class="action-bar"><button class="primary" type="submit" data-i18n="saveProvider">保存并使用</button><button type="button" id="provider-remove" data-i18n="removeProvider">删除这个服务</button></div></form></dialog><script src="i18n.js?v=2" defer></script><script src="markdown.js?v=2" defer></script><script src="app.js?v=2" defer></script><script src="ai.js?v=2" defer></script></body></html>
+<!doctype html>
+<html lang="zh-CN">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Unfold · 内容管理</title>
+  <script>try { const theme = localStorage.getItem("unfold-theme"); if (theme === "light" || theme === "dark") document.documentElement.dataset.theme = theme } catch { }</script>
+  <link rel="stylesheet" href="styles.css?v=11">
+</head>
+
+<body>
+  <header class="app-header"><a class="wordmark" href="/">unfold<span>.</span>here</a><span
+      data-i18n="manager">内容管理</span>
+    <div class="header-actions"><a id="worker-pill" class="worker-pill" href="#worker-section" data-state="unknown"
+        hidden></a><a id="view-site" href="/" target="_blank" rel="noopener" data-i18n="viewSite">查看网站 ↗</a><button
+        id="ui-zh" type="button" lang="zh-CN">中文</button><button id="ui-en" type="button"
+        lang="en">English</button><button id="admin-theme" type="button" data-i18n="darkMode">暗色模式</button></div>
+  </header>
+  <form id="login" class="login-card">
+    <h1 data-i18n="signIn">登录内容管理</h1><label><span data-i18n="accessKey">访问密钥</span><input name="token" type="password"
+        autocomplete="off" required></label>
+    <p class="help" data-i18n="accessHelp">填写启动后台时设置的管理密钥。</p><button class="primary"
+      data-i18n="signInButton">登录</button>
+  </form>
+  <p id="message" role="status" aria-live="polite"></p>
+  <main id="workspace" class="admin-shell" hidden>
+    <aside class="sidebar">
+      <details id="content-sidebar" open>
+        <summary data-i18n="contentNavigation">草稿与内容</summary>
+        <div class="sidebar-heading">
+          <h2 id="drafts-title" data-i18n="draftsTitle">草稿</h2>
+          <button type="button" id="create" data-i18n="create">＋ 新建内容</button>
+        </div>
+        <input id="entry-search" type="search" data-placeholder="findEntry" aria-label="查找文章或相册" hidden>
+        <p id="entry-empty" class="help" role="status" hidden></p>
+        <div id="drafts-list" class="entry-list" aria-labelledby="drafts-title"></div>
+        <section id="published-list-section" class="published-content" aria-labelledby="published-title" hidden>
+          <h2 id="published-title" data-i18n="publishedContent">已提交发布</h2>
+          <div id="entries" class="entry-list"></div>
+        </section>
+        <div class="sidebar-tools">
+          <button id="site-settings-open" type="button" data-i18n="siteSettings">站点与分享卡片</button>
+          <button id="ai-settings-open" type="button" data-i18n="aiSettings">AI / BYOK 设置</button>
+          <button id="backup" type="button" data-i18n="backup">下载完整备份</button>
+        </div>
+      </details>
+    </aside>
+    <section class="editor-section">
+      <form id="editor">
+        <div class="editor-top">
+          <h1 id="editor-title" tabindex="-1" data-i18n="editContent">编辑内容</h1>
+          <p id="state" class="save-state"></p>
+        </div>
+        <fieldset class="kind-picker">
+          <legend data-i18n="whatCreate">这次发布什么？</legend><label><input type="radio" name="kind" value="post"
+              checked><span><strong data-i18n="article">文章</strong><small
+                data-i18n="articleHelp">文字、技术记录或项目进展</small></span></label><label><input type="radio" name="kind"
+              value="photo"><span><strong data-i18n="photo">摄影</strong><small
+                data-i18n="photoHelp">以照片为主的相册与拍摄记录</small></span></label>
+        </fieldset>
+        <div class="language-bar"><span data-i18n="contentVersion">正文版本</span>
+          <div role="tablist" aria-label="Content language"><button id="edit-zh" type="button" role="tab"
+              aria-selected="true">中文</button><button id="edit-en" type="button" role="tab"
+              aria-selected="false">English</button></div><span id="translation-state" class="help"></span>
+        </div>
+        <label><span id="title-label">标题</span><input id="title" type="text" data-placeholder="titlePlaceholder"
+            maxlength="160"></label>
+        <label><span id="summary-label">简介（选填）</span><textarea id="summary" rows="2"
+            data-placeholder="summaryPlaceholder"></textarea><small class="help"
+            data-i18n="summaryHelp">显示在列表里，留空也可以。</small></label>
+        <div id="article-group" class="field-grid"><label><span data-i18n="belongsTo">所属项目（选填）</span><input
+              id="project-name" list="project-options" data-placeholder="projectExample"><datalist
+              id="project-options"></datalist><small class="help"
+              data-i18n="projectHelp">文章的第一个标签，项目页会自动把同名文章归在一起。</small></label><label><span
+              data-i18n="otherTags">其他标签（选填）</span><input id="tags" data-placeholder="tagsExample"><small class="help"
+              data-i18n="tagsHelp">用逗号分开，例如：校园网，路由器。</small></label></div>
+        <label id="project-en-row" hidden><span data-i18n="projectEnglish">项目的英文名称（选填）</span><input id="project-name-en"
+            placeholder="OpenWrt"><small class="help"
+            data-i18n="projectEnglishHelp">中文与英文使用同一个项目，只改变显示名称。</small></label>
+        <section id="tag-assistant" class="tag-assistant" aria-label="Project and tag suggestions">
+          <div class="assist-row">
+            <button type="button" id="ai-tags" data-i18n="aiTags" aria-describedby="tag-assistant-help">建议项目与标签</button>
+            <p class="help" id="tag-assistant-help" data-i18n="aiTagHelp">根据文章内容填写上方的「所属项目」和「其他标签」。</p>
+          </div>
+          <details class="tag-guidance">
+            <summary data-i18n="aiTagGuidance">添加建议要求（选填）</summary>
+            <label for="ai-note" data-i18n="aiNote">希望如何归类这篇文章？</label>
+            <input id="ai-note" data-placeholder="aiTagExample" placeholder="例如：归入「旅行笔记」，标签保留地点和季节">
+          </details>
+          <p class="help assist-status" id="ai-tag-status" role="status" aria-live="polite"></p>
+        </section>
+        <section id="album-section" class="form-section" hidden>
+          <div class="section-heading">
+            <h2 data-i18n="album">相册照片</h2><button type="button" id="add-photos" data-i18n="addPhotos">＋ 添加照片</button>
+          </div>
+          <p class="help" data-i18n="albumHelp">可一次选多张（支持拖放），调整顺序、设置封面，并为每张照片填写说明。</p><input id="album-files" type="file"
+            accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden>
+          <div id="gallery"></div>
+        </section>
+        <div class="body-label">
+          <div><label for="body" id="body-label">正文</label><small id="editor-metrics"></small></div>
+          <div class="body-toggles">
+            <label class="preview-toggle"><input id="upload-hq" type="checkbox"><span data-i18n="uploadHq">高清大图 (&lt; 4 MiB)</span></label>
+            <label class="preview-toggle"><input id="show-preview" type="checkbox" checked><span data-i18n="livePreview">即时预览</span></label>
+          </div>
+        </div>
+        <div class="translation-assistant">
+          <div class="assist-row">
+            <button type="button" id="ai-translate" aria-describedby="translation-help">翻译成英文</button>
+            <p class="help" id="translation-help"></p>
+          </div>
+          <p class="help assist-status" id="ai-translation-status" role="status" aria-live="polite"></p>
+        </div>
+        <div class="toolbar" role="toolbar" aria-label="Text formatting"><button type="button" data-format="heading"
+            data-i18n="heading">小标题</button><button type="button" data-format="bold" data-i18n="bold">加粗</button><button
+            type="button" data-format="italic" data-i18n="italic">斜体</button><button type="button" data-format="list"
+            data-i18n="list">列表</button><button type="button" data-format="quote" data-i18n="quote">引用</button><button
+            type="button" data-format="link" data-i18n="link">链接</button><button type="button" data-format="code"
+            data-i18n="code">代码</button><button type="button" id="insert-image"
+            data-i18n="insertImage">插入图片</button><button type="button" id="import-button"
+            data-i18n="importFile">导入正文文件</button></div>
+        <input id="inline-files" type="file" accept="image/png,image/jpeg,image/gif,image/webp" multiple hidden><input id="import"
+          type="file" accept=".md,.markdown,.txt,text/plain,text/markdown" hidden>
+        <div class="editor-body"><textarea id="body" spellcheck="false" data-placeholder="bodyPlaceholder"></textarea>
+          <div id="live-preview" class="prose editor-preview"></div>
+        </div>
+        <p class="help" data-i18n="pasteHelp">直接输入文字即可。支持 Ctrl+V 粘贴截图、拖入图片；选中文字后可用上方按钮排版。</p>
+        <section class="form-section">
+          <div class="section-heading">
+            <h2 data-i18n="cover">封面（选填）</h2><button type="button" id="choose-cover"
+              data-i18n="chooseCover">上传封面</button>
+          </div><input id="cover-file" type="file" accept="image/png,image/jpeg,image/gif,image/webp" hidden>
+          <div id="cover-preview"></div>
+          <p class="help" data-i18n="coverHelp">用于列表和分享卡片。相册中的照片也可以直接设为封面。</p>
+        </section>
+        <details class="advanced">
+          <summary data-i18n="optionalSettings">网址与相关链接（选填）</summary><label><span data-i18n="address">文章网址</span><input
+              id="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" placeholder="openwrt-notes"><small class="help"
+              data-i18n="addressHelp">留空会自动生成。自定义时用英文字母、数字和短横线，首次发布后固定。</small></label>
+          <div class="field-grid"><label><span data-i18n="sourceUrl">源码链接</span><input id="source-url" type="url"
+                placeholder="https://github.com/…"></label><label><span data-i18n="demoUrl">演示链接</span><input
+                id="demo-url" type="url" placeholder="https://…"></label></div><label><span
+              data-i18n="stack">使用的技术（选填）</span><input id="stack" placeholder="Astro, Go"></label>
+        </details>
+        <div class="action-bar"><button type="submit" data-i18n="save">保存草稿</button><button type="button" id="preview"
+            data-i18n="preview">生成网页预览</button><button type="button" id="publish" class="primary"
+            data-i18n="publish">发布</button><button type="button" id="withdraw" data-i18n="withdraw"
+            hidden>撤回发布</button><button type="button" id="history" data-i18n="history">修改历史</button></div>
+        <div id="operation-feedback" class="operation-feedback" hidden>
+          <span id="operation-status" role="status" aria-live="polite"></span>
+          <a id="operation-link" target="_blank" rel="noopener" hidden></a>
+        </div>
+        <p class="help" data-i18n="flowHelp">草稿只保存在后台。网页预览用于检查访客看到的排版，点击发布才会更新网站。</p>
+      </form>
+      <div id="revisions"></div>
+      <section id="worker-section" class="form-section">
+        <div class="section-heading">
+          <h2 data-i18n="publishing">预览与发布记录</h2>
+          <div class="section-controls">
+            <label class="inline-select"><span data-i18n="perPage">每页</span><select id="jobs-page-size"><option value="5" selected>5</option><option value="10">10</option><option value="25">25</option><option value="100">100</option></select></label>
+            <button type="button" id="refresh" data-i18n="refresh">刷新</button>
+          </div>
+        </div>
+        <p class="help" data-i18n="queueHelp">预览和发布都会自动生成网页。失败的任务可以在这里重试。</p>
+        <p class="help worker-status-box" id="worker-status" role="status"></p>
+        <div id="jobs"></div>
+        <div id="jobs-pagination" class="jobs-pagination" hidden></div>
+      </section>
+    </section>
+  </main>
+  <dialog id="ai-dialog">
+    <form id="provider-form">
+      <div class="section-heading">
+        <h2 data-i18n="aiSettings">AI 设置</h2><button type="button" id="ai-close" data-i18n="close">关闭</button>
+      </div><label><span data-i18n="provider">服务配置</span><select id="provider-select"></select></label><button
+        type="button" id="provider-new" data-i18n="newProvider">新增服务</button><label><span
+          data-i18n="providerName">名称</span><input id="provider-name" placeholder="My provider"></label><label><span
+          data-i18n="baseUrl">API 地址</span><input id="provider-base" type="url" placeholder="https://api.example.com/v1"
+          required><small class="help" data-i18n="baseHelp">填写服务商提供的 OpenAI 兼容地址，通常以 /v1 结尾。</small></label><label><span
+          data-i18n="apiKey">API Key</span><input id="provider-key" type="password" autocomplete="off"><small
+          class="help" data-i18n="keyHelp">留空会保留当前 API 地址的已存密钥。更换地址时请填写对应密钥。</small></label>
+      <div class="provider-models">
+        <button type="button" id="provider-fetch-models" data-i18n="fetchModels">拉取模型列表</button>
+        <label id="provider-model-list-row" hidden><span data-i18n="chooseModel">从服务商列表选择</span><select
+            id="provider-model-list"></select></label>
+        <p class="help" id="provider-status" role="status" aria-live="polite"></p>
+      </div>
+      <label><span data-i18n="model">模型 ID</span><input id="provider-model" placeholder="model-id" required><small
+          class="help" data-i18n="modelHelp">可从列表选择，也可手动输入模型 ID。</small></label>
+      <label class="checkbox"><input id="provider-json" type="checkbox"><span data-i18n="jsonMode">模型支持 JSON
+          输出</span></label>
+      <p class="help" data-i18n="jsonHelp">支持时开启；若服务提示不支持 response_format，关闭后重试。</p>
+      <div class="action-bar"><button class="primary" type="submit" data-i18n="saveProvider">保存并使用</button><button
+          type="button" id="provider-remove" data-i18n="removeProvider">删除这个服务</button></div>
+    </form>
+  </dialog>
+  <dialog id="site-dialog">
+    <form id="site-form">
+      <div class="section-heading">
+        <h2 data-i18n="siteSettingsTitle">站点与分享卡片</h2><button type="button" id="site-close"
+          data-i18n="close">关闭</button>
+      </div>
+      <p class="help" data-i18n="siteSettingsHelp">设置主站简介，以及链接分享到 Twitter / X 等平台时的卡片图片。</p><label><span
+          data-i18n="siteDescZh">中文站点表述</span><textarea id="site-desc-zh" rows="2"></textarea></label><label><span
+          data-i18n="siteDescEn">英文站点表述</span><textarea id="site-desc-en" rows="2"></textarea></label>
+      <fieldset class="kind-picker site-card-picker">
+        <legend data-i18n="socialCardImage">分享卡片图片</legend><label><input type="radio" name="socialImageMode"
+            value="none" checked><span><strong data-i18n="socialImageNone">不使用图片</strong><small
+              data-i18n="socialImageNoneHelp">仅显示标题与简介（summary 卡片）</small></span></label><label><input type="radio"
+            name="socialImageMode" value="custom"><span><strong data-i18n="socialImageCustom">使用自定义图片</strong><small
+              data-i18n="socialImageCustomHelp">显示大图卡片（summary_large_image）</small></span></label>
+      </fieldset>
+      <div id="site-image-row" hidden>
+        <div class="section-heading"><button type="button" id="site-image-upload"
+            data-i18n="uploadSocialImage">上传卡片图片</button></div><input id="site-image-file" type="file"
+          accept="image/png,image/jpeg,image/gif" hidden>
+        <div id="site-image-preview"></div>
+      </div>
+      <p id="site-status" class="help assist-status" role="status" aria-live="polite"></p>
+      <div class="action-bar"><button class="primary" type="submit" data-i18n="saveSiteSettings">保存设置</button><button
+          type="button" id="site-skip" data-i18n="skipSiteSettings">使用默认设置</button></div>
+    </form>
+  </dialog>
+  <script src="i18n.js?v=17" defer></script>
+  <script src="markdown.js?v=2" defer></script>
+  <script src="app.js?v=19" defer></script>
+  <script src="ai.js?v=4" defer></script>
+</body>
+
+</html>

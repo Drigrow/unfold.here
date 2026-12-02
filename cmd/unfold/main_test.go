@@ -5,12 +5,14 @@ import (
 	"bytes"
 	"encoding/json"
 	"io"
+	"mime/multipart"
 	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func testServer(t *testing.T) *Server {
@@ -63,6 +65,46 @@ func created(t *testing.T, s *Server) Document {
 	}
 	return d
 }
+
+func TestSaveBlankDraftAndReportWorker(t *testing.T) {
+	s := testServer(t)
+	w := call(t, s, "POST", "/api/entries", Document{Kind: "post"})
+	var draft Document
+	if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &draft) != nil || draft.ID == "" || draft.Title != "" {
+		t.Fatalf("blank draft could not be saved: %d %s", w.Code, w.Body.String())
+	}
+	if _, err := time.Parse(time.RFC3339Nano, s.manifest.Entries[draft.ID].SavedAt); err != nil {
+		t.Fatal("draft save time missing or invalid", err)
+	}
+	path := "/api/entries/" + draft.ID
+	expected := map[string]string{"expectedRevision": draft.Revision}
+	if w = call(t, s, "POST", path+"/publish", expected); w.Code != 400 {
+		t.Fatalf("blank title did not block publication: %d %s", w.Code, w.Body.String())
+	}
+	w = call(t, s, "POST", path+"/preview", expected)
+	var job Job
+	if w.Code != 202 || json.Unmarshal(w.Body.Bytes(), &job) != nil {
+		t.Fatalf("blank draft could not be previewed: %d %s", w.Code, w.Body.String())
+	}
+	if w = call(t, s, "POST", "/api/worker/heartbeat", map[string]string{"jobId": job.ID}); w.Code != 200 {
+		t.Fatalf("worker heartbeat failed: %d %s", w.Code, w.Body.String())
+	}
+	readWorker := func() map[string]any {
+		w := call(t, s, "GET", "/api/jobs", nil)
+		var payload struct{ Worker map[string]any }
+		if w.Code != 200 || json.Unmarshal(w.Body.Bytes(), &payload) != nil {
+			t.Fatalf("worker status unavailable: %d %s", w.Code, w.Body.String())
+		}
+		return payload.Worker
+	}
+	if worker := readWorker(); worker["online"] != true || worker["jobId"] != job.ID {
+		t.Fatal("active worker job missing", worker)
+	}
+	s.workerLastSeen = time.Now().Add(-21 * time.Second)
+	if worker := readWorker(); worker["online"] != false || worker["jobId"] != "" || worker["lastSeen"] == nil {
+		t.Fatal("disconnected worker status missing", worker)
+	}
+}
 func snapshotBody(t *testing.T, s *Server, j Job) string {
 	t.Helper()
 	z, e := zip.OpenReader(filepath.Join(s.root, "jobs", j.ID, "snapshot.zip"))
@@ -105,6 +147,16 @@ func TestPublishedAndDraftSnapshotsAreIsolated(t *testing.T) {
 	}
 	if strings.Contains(snapshotBody(t, s, release), "private-draft-v2") {
 		t.Fatal("draft leaked into frozen release")
+	}
+	w = call(t, s, "POST", "/api/site/rebuild", nil)
+	if w.Code != 202 {
+		t.Fatal("site rebuild failed", w.Body.String())
+	}
+	var rebuild Job
+	_ = json.Unmarshal(w.Body.Bytes(), &rebuild)
+	body := snapshotBody(t, s, rebuild)
+	if !strings.Contains(body, "published-v1") || strings.Contains(body, "private-draft-v2") || s.manifest.TargetJob != rebuild.ID {
+		t.Fatal("site rebuild must use published revisions and become the target job")
 	}
 	draft := s.manifest.Entries[d.ID].Draft
 	j, e := s.snapshot("preview", d.ID, draft)
@@ -150,5 +202,82 @@ func TestPrivateRoutesAndLoginOrigin(t *testing.T) {
 	s.handler(w, r)
 	if w.Code != 403 {
 		t.Fatal("cross-origin login accepted")
+	}
+}
+func TestWebPUploadSiteSettingsAndEnglishOnlyPublish(t *testing.T) {
+	s := testServer(t)
+	// Minimal VP8L WebP (10x20): RIFF + size + WEBP + VP8L + chunkSize + 0x2f + packed(w-1=9, h-1=19)
+	bits := uint32(9) | (uint32(19) << 14)
+	webp := []byte{
+		'R', 'I', 'F', 'F', 22, 0, 0, 0,
+		'W', 'E', 'B', 'P',
+		'V', 'P', '8', 'L', 10, 0, 0, 0,
+		0x2f, byte(bits), byte(bits >> 8), byte(bits >> 16), byte(bits >> 24),
+		0, 0, 0, 0, 0,
+	}
+	var body bytes.Buffer
+	mw := multipart.NewWriter(&body)
+	fw, err := mw.CreateFormFile("file", "photo.webp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, _ = fw.Write(webp)
+	mw.Close()
+	req := httptest.NewRequest("POST", "/api/media", &body)
+	req.Header.Set("Authorization", "Bearer "+s.token)
+	req.Header.Set("Content-Type", mw.FormDataContentType())
+	rec := httptest.NewRecorder()
+	s.handler(rec, req)
+	if rec.Code != 200 {
+		t.Fatalf("webp upload failed: %d %s", rec.Code, rec.Body.String())
+	}
+	var mediaResp struct {
+		ID     string `json:"id"`
+		Width  int    `json:"width"`
+		Height int    `json:"height"`
+	}
+	_ = json.Unmarshal(rec.Body.Bytes(), &mediaResp)
+	if mediaResp.Width != 10 || mediaResp.Height != 20 {
+		t.Fatalf("unexpected webp dimensions: %+v", mediaResp)
+	}
+
+	w := call(t, s, "PUT", "/api/site/settings", SiteSettings{
+		DescriptionZh:   "中文站点",
+		DescriptionEn:   "English site",
+		SocialImageMode: "custom",
+		SocialImage:     mediaResp.ID,
+	})
+	if w.Code != 200 {
+		t.Fatalf("save site settings failed: %d %s", w.Code, w.Body.String())
+	}
+
+	// English-only entry (empty Chinese title) should save and publish cleanly.
+	w = call(t, s, "POST", "/api/entries", Document{
+		Kind:    "post",
+		Slug:    "english-only",
+		English: &Translation{Title: "English Only", Body: "Hello"},
+	})
+	if w.Code != 200 {
+		t.Fatalf("create english-only failed: %d %s", w.Code, w.Body.String())
+	}
+	var doc Document
+	_ = json.Unmarshal(w.Body.Bytes(), &doc)
+	w = call(t, s, "POST", "/api/entries/"+doc.ID+"/publish", map[string]string{"expectedRevision": doc.Revision})
+	if w.Code != 202 {
+		t.Fatalf("publish english-only failed: %d %s", w.Code, w.Body.String())
+	}
+	var job Job
+	_ = json.Unmarshal(w.Body.Bytes(), &job)
+	snap := call(t, s, "GET", "/api/jobs/"+job.ID+"/snapshot", nil)
+	zr, err := zip.NewReader(bytes.NewReader(snap.Body.Bytes()), int64(snap.Body.Len()))
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]bool{}
+	for _, f := range zr.File {
+		names[f.Name] = true
+	}
+	if !names["site.json"] || !names["media/"+mediaResp.ID] {
+		t.Fatalf("expected site.json and social media in snapshot, got %v", names)
 	}
 }

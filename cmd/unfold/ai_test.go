@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,6 +16,46 @@ import (
 type aiTransport func(*http.Request) (*http.Response, error)
 
 func (f aiTransport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+func TestBYOKModelDiscovery(t *testing.T) {
+	s := testServer(t)
+	settings := AISettings{Providers: []AIProvider{{ID: "demo", BaseURL: "https://provider.invalid/v1", APIKey: "saved-secret", Model: "existing-model"}}, Active: "demo"}
+	if w := call(t, s, "PUT", "/api/ai/settings", settings); w.Code != http.StatusOK {
+		t.Fatal(w.Body.String())
+	}
+	unauthorized := httptest.NewRecorder()
+	s.handler(unauthorized, httptest.NewRequest(http.MethodPost, "/api/ai/models", nil))
+	if unauthorized.Code != http.StatusUnauthorized {
+		t.Fatal("model discovery accepted an unauthenticated request")
+	}
+	original := http.DefaultTransport
+	t.Cleanup(func() { http.DefaultTransport = original })
+	for _, test := range []struct {
+		name, base, provider, inputKey, expectedKey, endpoint string
+	}{
+		{"new", "https://other.invalid/compat/v1/", "", "new-secret", "Bearer new-secret", "https://other.invalid/compat/v1/models"},
+		{"saved", "https://provider.invalid/v1/models", "demo", "", "Bearer saved-secret", "https://provider.invalid/v1/models"},
+		{"replacement key", "https://provider.invalid/v1/chat/completions", "demo", "new-secret", "Bearer new-secret", "https://provider.invalid/v1/models"},
+		{"changed address", "https://other.invalid/v1", "demo", "", "", "https://other.invalid/v1/models"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			http.DefaultTransport = aiTransport(func(r *http.Request) (*http.Response, error) {
+				if r.Method != http.MethodGet || r.URL.String() != test.endpoint || r.Header.Get("Authorization") != test.expectedKey {
+					t.Fatal("wrong model discovery method, URL, or authentication")
+				}
+				return &http.Response{StatusCode: 200, Header: make(http.Header), Body: io.NopCloser(strings.NewReader(`{"data":[{"id":"z/model"},{"id":"a-model"},{"id":"a-model"},{"id":""}],"ignored":"upstream-secret"}`))}, nil
+			})
+			w := call(t, s, "POST", "/api/ai/models", map[string]string{"providerId": test.provider, "baseUrl": test.base, "apiKey": test.inputKey})
+			if w.Code != http.StatusOK || strings.TrimSpace(w.Body.String()) != `{"models":["a-model","z/model"]}` {
+				t.Fatalf("unexpected model list: %d %s", w.Code, w.Body.String())
+			}
+		})
+	}
+	saved, err := s.aiSettings()
+	if err != nil || saved.Providers[0].APIKey != "saved-secret" || saved.Providers[0].Model != "existing-model" {
+		t.Fatal("model discovery changed a saved provider")
+	}
+}
 
 func TestBYOKSettingsAndGeneration(t *testing.T) {
 	s := testServer(t)

@@ -56,6 +56,7 @@ type Document struct {
 type Entry struct {
 	Draft     string `json:"draft"`
 	Published string `json:"published,omitempty"`
+	SavedAt   string `json:"savedAt,omitempty"`
 }
 type Manifest struct {
 	SchemaVersion int              `json:"schemaVersion"`
@@ -70,8 +71,17 @@ type Job struct {
 	Error     string `json:"error,omitempty"`
 	EntryID   string `json:"entryId,omitempty"`
 }
+type SiteSettings struct {
+	Initialized     bool   `json:"initialized"`
+	DescriptionZh   string `json:"descriptionZh"`
+	DescriptionEn   string `json:"descriptionEn"`
+	SocialImageMode string `json:"socialImageMode"`
+	SocialImage     string `json:"socialImage,omitempty"`
+}
 type Server struct {
 	mu                           sync.Mutex
+	workerLastSeen               time.Time
+	workerJobID                  string
 	root, token, origin, release string
 	secure                       bool
 	manifest                     Manifest
@@ -211,8 +221,8 @@ func validate(d Document) error {
 	if !validSlug.MatchString(d.Slug) || len(d.Slug) > 100 {
 		return errors.New("invalid slug")
 	}
-	if strings.TrimSpace(d.Title) == "" || len(d.Title) > 500 {
-		return errors.New("title required")
+	if len(d.Title) > 500 {
+		return errors.New("title must be 500 characters or fewer")
 	}
 	for _, label := range append(append([]string{}, d.Tags...), d.Category) {
 		if len(label) > 120 || strings.ContainsAny(label, "/\\?#%") || strings.ContainsAny(label, "\r\n") {
@@ -311,6 +321,7 @@ func (s *Server) handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/admin/") {
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		http.StripPrefix("/admin/", http.FileServer(http.Dir("admin"))).ServeHTTP(w, r)
 		return
 	}
@@ -325,6 +336,7 @@ func (s *Server) handler(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
+		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
 		http.StripPrefix("/preview/"+p[0]+"/", http.FileServer(http.Dir(filepath.Join(s.root, "releases", p[0])))).ServeHTTP(w, r)
 		return
 	}
@@ -339,7 +351,92 @@ func (s *Server) handler(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
 	http.FileServer(http.Dir(filepath.Join(s.root, "releases", release))).ServeHTTP(w, r)
 }
+func (s *Server) readSiteSettings() SiteSettings {
+	cfg := SiteSettings{
+		DescriptionZh:   "Drigrow 的个人博客，记录技术、摄影和项目。",
+		DescriptionEn:   "Drigrow’s personal blog about technology, photography and ongoing projects.",
+		SocialImageMode: "none",
+	}
+	var stored SiteSettings
+	if err := readJSON(filepath.Join(s.root, "settings", "site.json"), &stored); err == nil {
+		cfg.Initialized = stored.Initialized
+		if strings.TrimSpace(stored.DescriptionZh) != "" {
+			cfg.DescriptionZh = stored.DescriptionZh
+		}
+		if strings.TrimSpace(stored.DescriptionEn) != "" {
+			cfg.DescriptionEn = stored.DescriptionEn
+		}
+		if stored.SocialImageMode == "custom" && validRevision.MatchString(stored.SocialImage) {
+			cfg.SocialImageMode = "custom"
+			cfg.SocialImage = stored.SocialImage
+		}
+	}
+	return cfg
+}
 func (s *Server) api(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path == "/api/site/settings" {
+		if r.Method == http.MethodGet {
+			send(w, http.StatusOK, s.readSiteSettings())
+			return
+		}
+		if r.Method == http.MethodPut {
+			var input SiteSettings
+			if err := decode(w, r, &input); err != nil {
+				fail(w, http.StatusBadRequest, err)
+				return
+			}
+			mode := input.SocialImageMode
+			if mode == "" {
+				mode = "none"
+			}
+			if mode != "none" && mode != "custom" {
+				fail(w, http.StatusBadRequest, errors.New("socialImageMode must be none or custom"))
+				return
+			}
+			img := strings.TrimSpace(input.SocialImage)
+			if mode == "custom" && !validRevision.MatchString(img) {
+				fail(w, http.StatusBadRequest, errors.New("valid socialImage asset ID is required"))
+				return
+			}
+			if mode == "none" {
+				img = ""
+			}
+			next := SiteSettings{
+				Initialized:     true,
+				DescriptionZh:   strings.TrimSpace(input.DescriptionZh),
+				DescriptionEn:   strings.TrimSpace(input.DescriptionEn),
+				SocialImageMode: mode,
+				SocialImage:     img,
+			}
+			if next.DescriptionZh == "" {
+				next.DescriptionZh = "Drigrow 的个人博客，记录技术、摄影和项目。"
+			}
+			if next.DescriptionEn == "" {
+				next.DescriptionEn = "Drigrow’s personal blog about technology, photography and ongoing projects."
+			}
+			if err := jsonFile(filepath.Join(s.root, "settings", "site.json"), next); err != nil {
+				fail(w, http.StatusInternalServerError, err)
+				return
+			}
+			send(w, http.StatusOK, next)
+			return
+		}
+	}
+	if r.URL.Path == "/api/site/rebuild" && r.Method == "POST" {
+		previous := s.clone()
+		job, err := s.snapshot("publish", "", "")
+		if err != nil {
+			fail(w, 500, err)
+			return
+		}
+		s.manifest.TargetJob = job.ID
+		if err = s.commit("rebuild public site", previous); err != nil {
+			fail(w, 500, err)
+			return
+		}
+		send(w, 202, job)
+		return
+	}
 	p := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	if r.URL.Path == "/api/entries" {
 		if r.Method == "GET" {
@@ -443,6 +540,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 						fail(w, 500, e)
 						return
 					}
+					if strings.TrimSpace(d.Title) == "" && (d.English == nil || strings.TrimSpace(d.English.Title) == "") {
+						fail(w, http.StatusBadRequest, errors.New("a title is required to publish"))
+						return
+					}
 					d.UpdatedAt = now()
 					if d.PublishedAt == "" {
 						d.PublishedAt = d.UpdatedAt
@@ -482,6 +583,23 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, filepath.Join(s.root, "media", p[2]))
 		return
 	}
+	if r.URL.Path == "/api/worker/heartbeat" && r.Method == http.MethodPost {
+		var heartbeat struct {
+			JobID string `json:"jobId"`
+		}
+		if err := decode(w, r, &heartbeat); err != nil {
+			fail(w, http.StatusBadRequest, err)
+			return
+		}
+		if heartbeat.JobID != "" && !validID.MatchString(heartbeat.JobID) {
+			fail(w, http.StatusBadRequest, errors.New("invalid worker job ID"))
+			return
+		}
+		s.workerLastSeen = time.Now()
+		s.workerJobID = heartbeat.JobID
+		send(w, http.StatusOK, map[string]bool{"ok": true})
+		return
+	}
 	if r.URL.Path == "/api/jobs" && r.Method == "GET" {
 		files, _ := os.ReadDir(filepath.Join(s.root, "jobs"))
 		out := []Job{}
@@ -492,7 +610,15 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 		sort.Slice(out, func(i, j int) bool { return out[i].CreatedAt > out[j].CreatedAt })
-		send(w, 200, map[string]any{"jobs": out, "deployed": s.release, "target": s.manifest.TargetJob})
+		worker := map[string]any{"online": false, "jobId": ""}
+		if !s.workerLastSeen.IsZero() {
+			worker["lastSeen"] = s.workerLastSeen.UTC().Format(time.RFC3339)
+			if time.Since(s.workerLastSeen) <= 20*time.Second {
+				worker["online"] = true
+				worker["jobId"] = s.workerJobID
+			}
+		}
+		send(w, 200, map[string]any{"jobs": out, "deployed": s.release, "target": s.manifest.TargetJob, "worker": worker})
 		return
 	}
 	if len(p) == 4 && p[1] == "jobs" && validID.MatchString(p[2]) {
@@ -636,6 +762,7 @@ func (s *Server) saveDraft(w http.ResponseWriter, d Document, expected string) {
 		return
 	}
 	old.Draft = saved.Revision
+	old.SavedAt = now()
 	s.manifest.Entries[d.ID] = old
 	if e = s.commit("save draft "+d.ID, previous); e != nil {
 		fail(w, 500, e)
@@ -643,9 +770,35 @@ func (s *Server) saveDraft(w http.ResponseWriter, d Document, expected string) {
 	}
 	send(w, 200, saved)
 }
+func decodeImageDimensions(b []byte) (int, int, error) {
+	if len(b) >= 30 && string(b[0:4]) == "RIFF" && string(b[8:12]) == "WEBP" {
+		switch string(b[12:16]) {
+		case "VP8 ":
+			if b[23] == 0x9d && b[24] == 0x01 && b[25] == 0x2a {
+				w := int(b[26]) | (int(b[27]&0x3f) << 8)
+				h := int(b[28]) | (int(b[29]&0x3f) << 8)
+				return w, h, nil
+			}
+		case "VP8L":
+			if b[20] == 0x2f {
+				bits := uint32(b[21]) | (uint32(b[22]) << 8) | (uint32(b[23]) << 16) | (uint32(b[24]) << 24)
+				w := int(bits&0x3fff) + 1
+				h := int((bits>>14)&0x3fff) + 1
+				return w, h, nil
+			}
+		case "VP8X":
+			w := 1 + int(b[24]) + (int(b[25]) << 8) + (int(b[26]) << 16)
+			h := 1 + int(b[27]) + (int(b[28]) << 8) + (int(b[29]) << 16)
+			return w, h, nil
+		}
+		return 0, 0, errors.New("invalid webp image")
+	}
+	cfg, _, e := image.DecodeConfig(bytes.NewReader(b))
+	return cfg.Width, cfg.Height, e
+}
 func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 9<<20)
-	if e := r.ParseMultipartForm(1 << 20); e != nil {
+	r.Body = http.MaxBytesReader(w, r.Body, 21<<20)
+	if e := r.ParseMultipartForm(2 << 20); e != nil {
 		fail(w, 400, e)
 		return
 	}
@@ -656,13 +809,13 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer f.Close()
-	b, e := io.ReadAll(io.LimitReader(f, (8<<20)+1))
-	if e != nil || len(b) > 8<<20 {
-		fail(w, 413, errors.New("image limit is 8 MiB"))
+	b, e := io.ReadAll(io.LimitReader(f, (20<<20)+1))
+	if e != nil || len(b) > 20<<20 {
+		fail(w, 413, errors.New("image limit is 20 MiB"))
 		return
 	}
-	cfg, _, e := image.DecodeConfig(bytes.NewReader(b))
-	if e != nil || cfg.Width < 1 || cfg.Height < 1 || int64(cfg.Width)*int64(cfg.Height) > 100000000 {
+	width, height, e := decodeImageDimensions(b)
+	if e != nil || width < 1 || height < 1 || int64(width)*int64(height) > 100000000 {
 		fail(w, 400, errors.New("invalid or excessively large image"))
 		return
 	}
@@ -672,7 +825,7 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		fail(w, 500, e)
 		return
 	}
-	send(w, 200, map[string]any{"id": aid, "reference": "asset:" + aid, "width": cfg.Width, "height": cfg.Height})
+	send(w, 200, map[string]any{"id": aid, "reference": "asset:" + aid, "width": width, "height": height})
 }
 func (s *Server) snapshot(kind, eid, revision string) (Job, error) {
 	job := Job{ID: id(), Kind: kind, Status: "waiting_external", CreatedAt: now(), EntryID: eid}
@@ -761,6 +914,19 @@ func (s *Server) snapshot(kind, eid, revision string) (Job, error) {
 			z.Close()
 			f.Close()
 			return job, err
+		}
+	}
+	siteCfg := s.readSiteSettings()
+	if siteCfg.SocialImageMode == "custom" && validRevision.MatchString(siteCfg.SocialImage) && !assets[siteCfg.SocialImage] {
+		if b, err := os.ReadFile(filepath.Join(s.root, "media", siteCfg.SocialImage)); err == nil {
+			if out, err := z.Create("media/" + siteCfg.SocialImage); err == nil {
+				_, _ = out.Write(b)
+			}
+		}
+	}
+	if sb, err := json.Marshal(siteCfg); err == nil {
+		if out, err := z.Create("site.json"); err == nil {
+			_, _ = out.Write(sb)
 		}
 	}
 	b, _ := json.Marshal(job)

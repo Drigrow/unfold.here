@@ -1,8 +1,22 @@
 ---
 import Layout from '../../layouts/Layout.astro';
 import EntryList from '../../components/EntryList.astro';
-import {entries,t} from '../../lib/content';
-export async function getStaticPaths(){return [...new Set((await entries()).map(e=>e.data.category).filter(Boolean))].map(category=>({params:{category},props:{category}}))}
-const {category}=Astro.props,all=(await entries()).filter(e=>e.data.category===category);
+import { getEntrySummaries } from '../../lib/content-api';
+import { t } from '../../lib/content';
+
+export async function getStaticPaths() {
+  const all = await getEntrySummaries();
+  return [...new Set(all.map((e) => e.category).filter(Boolean))].map((category) => ({
+    params: { category },
+    props: { category },
+  }));
+}
+
+const { category } = Astro.props;
+const all = (await getEntrySummaries()).filter((e) => e.category === category);
 ---
-<Layout title={category}><h1>{category}</h1><p class="page-description">{all.length} {t('篇内容','entries')}</p><EntryList items={all}/></Layout>
+<Layout title={category}>
+  <h1>{category}</h1>
+  <p class="page-description">{all.length} {t('篇内容', 'entries')}</p>
+  <EntryList items={all} />
+</Layout>
