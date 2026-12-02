@@ -255,14 +255,13 @@ async function prepareImageForUpload(file) {
   const canCanvasWebP = typeof document !== 'undefined' && typeof HTMLCanvasElement !== 'undefined' &&
     (typeof createImageBitmap === 'function' || typeof Image === 'function');
   const isGif = /^image\/gif$/i.test(file.type || '') || /\.gif$/i.test(file.name || '');
-  if (!canCanvasWebP) {
+  if (isGif || !canCanvasWebP) {
     if (file.size > MAX_UPLOAD_BYTES) {
       throw Error(T('请使用 20 MiB 以内的图片。', 'Use an image under 20 MiB.'));
     }
     return file;
   }
   const targetBytes = uploadTargetBytes();
-  if (isGif && file.size <= targetBytes) return file;
   const decoded = await decodeImageSource(file);
   try {
     const scales = [1, 0.85, 0.7, 0.55, 0.4, 0.28, 0.18, 0.12];

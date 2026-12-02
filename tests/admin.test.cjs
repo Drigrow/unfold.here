@@ -100,3 +100,21 @@ test('Fetch and save a model before the provider exists', async () => {
  assert.equal(app.provider.providers[0].model, 'org/model-a');
  assert.equal(node('ai-dialog').open, false);
 });
+
+test('GIF uploads preserve their bytes and enforce the server size limit', async () => {
+ const app = await setup();
+ app.context.HTMLCanvasElement = class {};
+ app.context.createImageBitmap = () => { throw Error('GIF must bypass Canvas decoding'); };
+ const check = async (name, type, size, highResolution) => {
+  app.nodes.get('upload-hq').checked = highResolution;
+  app.context.gifInput = new File([new Uint8Array(size)], name, {type});
+  const output = await app.evaluate('prepareImageForUpload(gifInput)');
+  assert.equal(output, app.context.gifInput);
+  assert.deepEqual(await output.arrayBuffer(), await app.context.gifInput.arrayBuffer());
+ };
+ await check('animation.gif', 'image/gif', 2 * 1024 * 1024, false);
+ await check('animation.GIF', '', 5 * 1024 * 1024, true);
+ await check('animation.gif', 'image/gif', 20 * 1024 * 1024, false);
+ app.context.gifInput = new File([new Uint8Array(20 * 1024 * 1024 + 1)], 'too-large.gif', {type:'image/gif'});
+ await assert.rejects(app.evaluate('prepareImageForUpload(gifInput)'), /20 MiB/);
+});
