@@ -170,8 +170,9 @@ def unit_file(state, worker=False):
     if worker:
         node_path = state.get('node_path', '/usr/local/bin:/usr/bin:/bin')
         extra = f'Environment="PATH={node_path}"\nEnvironment="HOME={data}"\nEnvironment="npm_config_cache={data}/worker-cache/npm"\n'
-        command = f'/usr/bin/python3 "{current}/scripts/build_worker.py" --server http://{local_address(state["listen"])}'
-        memory, description = '1G', 'Unfold external-style build worker'
+        python = state.get('python_path', sys.executable)
+        command = f'"{python}" -u "{current}/scripts/build_worker.py" --server http://{local_address(state["listen"])}'
+        memory, description = '1G', 'Unfold build worker'
     else:
         extra = ''; command = f'"{current}/bin/unfold"'; memory, description = '192M', 'Unfold publishing service'
     dependencies = 'After=network-online.target unfold.service\nRequires=unfold.service\nPartOf=unfold.service\n' if worker else 'After=network-online.target\n'
@@ -186,7 +187,7 @@ Group={state.get('group', state['user'])}
 WorkingDirectory={current}
 EnvironmentFile={config}
 {extra}ExecStart={command}
-Restart=on-failure
+Restart=always
 RestartSec=3
 TimeoutStopSec=30
 NoNewPrivileges=true
@@ -346,15 +347,21 @@ class Manager:
         atomic(data / 'current.json', json.dumps({'release': release_id}) + '\n')
         os.chown(data / 'current.json', account.pw_uid, account.pw_gid)
 
-    def health(self):
+    def health(self, worker=False):
+        if worker: print('Waiting for the build worker to connect...')
         url = 'http://' + local_address(self.state['listen']) + '/api/jobs'
         token = env_value(self.config / 'unfold.env', 'ADMIN_TOKEN')
         for _ in range(30):
             try:
                 request = urllib.request.Request(url, headers={'Authorization': 'Bearer ' + token})
                 with urllib.request.urlopen(request, timeout=2) as response:
-                    if response.status == 200: return
-            except (OSError, urllib.error.URLError): time.sleep(.5)
+                    if response.status == 200:
+                        if not worker: return
+                        if json.load(response).get('worker', {}).get('online'):
+                            print('Build worker connected.'); return
+            except (OSError, urllib.error.URLError): pass
+            time.sleep(.5)
+        if worker: raise RuntimeError('Build worker did not connect; inspect journalctl -u unfold-worker -n 100 --no-pager')
         raise RuntimeError('Service health check failed; inspect journalctl -u unfold')
 
     def rebuild(self):
@@ -426,7 +433,7 @@ class Manager:
         if not 1024 <= int(self.args.listen.rsplit(':', 1)[1]) <= 65535: raise ValueError('Use an unprivileged listen port between 1024 and 65535')
         if not re.fullmatch(r'[a-z_][a-z0-9_-]{0,30}', self.args.user): raise ValueError('Invalid service user name')
         self.state = self.state or {'id': secrets.token_hex(16)}
-        self.state.update(prefix=str(prefix), data=str(data), config=str(config), backups=str(backups), user=self.args.user, repo=self.args.repo, ref=self.args.ref or 'main', origin=origin, listen=self.args.listen, access_mode=self.args.mode, proxy=self.args.mode == 'caddy', with_worker=self.args.with_worker)
+        self.state.update(prefix=str(prefix), data=str(data), config=str(config), backups=str(backups), user=self.args.user, repo=self.args.repo, ref=self.args.ref or 'main', origin=origin, listen=self.args.listen, access_mode=self.args.mode, proxy=self.args.mode == 'caddy', with_worker=not self.args.without_worker, python_path=sys.executable)
         if self.state['proxy'] and not origin.startswith('https://'): raise ValueError('Automatic HTTPS requires an https origin; use --no-proxy for a local HTTP origin')
         self.ensure_packages(self.state['proxy'])
         prefix.mkdir(parents=True, exist_ok=True); prefix.chmod(0o755); self.marker()
@@ -448,7 +455,8 @@ class Manager:
         self.switch(release); self.write_units(); self.save_state()
         try:
             run('systemctl', 'enable', '--now', 'unfold'); self.health(); self.proxy()
-            if self.state['with_worker']: run('systemctl', 'enable', '--now', 'unfold-worker')
+            if self.state['with_worker']:
+                run('systemctl', 'enable', '--now', 'unfold-worker'); self.health(worker=True)
         except Exception:
             subprocess.run(['systemctl', 'disable', '--now', 'unfold-worker', 'unfold'], check=False)
             raise
@@ -483,6 +491,7 @@ class Manager:
                 self.state.update(origin=options.origin, listen=options.listen, access_mode=options.mode, proxy=options.mode == 'caddy')
             if self.args.with_worker: self.state['with_worker'] = True
             if self.args.without_worker: self.state['with_worker'] = False
+            self.state['python_path'] = sys.executable
             self.ensure_packages(self.state.get('proxy', False))
             if self.state.get('with_worker'): self.ensure_node()
             release = old if self.args.configure_only else self.stage()
@@ -496,7 +505,8 @@ class Manager:
             run('systemctl', 'start', 'unfold'); self.health()
             if self.state.get('proxy'): self.proxy()
             elif original_state.get('proxy'): self.remove_proxy()
-            if self.state.get('with_worker'): run('systemctl', 'enable', '--now', 'unfold-worker')
+            if self.state.get('with_worker'):
+                run('systemctl', 'enable', '--now', 'unfold-worker'); self.health(worker=True)
         except Exception:
             attempted_proxy = self.state.get('proxy', False)
             self.state = original_state; atomic(self.config / 'unfold.env', original_env)
@@ -546,7 +556,8 @@ class Manager:
         print('Access key: sudo grep ^ADMIN_TOKEN= ' + str(self.config / 'unfold.env'))
         print('Start:   sudo systemctl start unfold\nStop:    sudo systemctl stop unfold\nRestart: sudo systemctl restart unfold\nStatus:  sudo systemctl status unfold --no-pager\nLogs:    sudo journalctl -u unfold -f')
         print('Update:  sudo bash ' + current + '/update.sh' + flag + '\nRollback: sudo bash ' + current + '/update.sh --rollback' + flag + '\nUninstall (retain data): sudo bash ' + current + '/uninstall.sh' + flag)
-        if self.state.get('with_worker'): print('Build worker: sudo systemctl {start|stop|restart|status} unfold-worker\nWorker logs: sudo journalctl -u unfold-worker -f')
+        if self.state.get('with_worker'): print('Build worker: managed by systemd; starts at boot and follows the main service.\nBuild worker: sudo systemctl {start|stop|restart|status} unfold-worker\nWorker logs: sudo journalctl -u unfold-worker -f')
+        else: print('External builder selected. Enable on-server builds: sudo bash ' + current + '/update.sh --configure-only --with-worker' + flag)
         if self.state.get('proxy'): print('Caddy is managed. Point the domain DNS at this server and allow inbound TCP 80/443.')
         elif self.state.get('access_mode') == 'direct': print('Direct IP:port access is enabled. Allow the chosen port in your server/cloud firewall as needed.')
         else: print('No reverse proxy was installed. Forward your own proxy to http://' + local_address(self.state['listen']))
@@ -570,8 +581,8 @@ def parser():
     p.add_argument('--bundle', help='Install/update from a locally supplied server tar.gz bundle')
     p.add_argument('--binary', help='Use a prebuilt Linux service binary')
     p.add_argument('--build', action='store_true', help='Rebuild even if the source contains a binary')
-    p.add_argument('--with-worker', action='store_true', help='Run builds on this server; installs Node LTS (use a build computer for low-memory hosts)')
-    p.add_argument('--without-worker', action='store_true', help='Disable the optional server-side build worker during an update')
+    p.add_argument('--with-worker', action='store_true', help='Enable on-server builds on an existing installation (default for new installations)')
+    p.add_argument('--without-worker', action='store_true', help='Use an external build computer instead of installing the local build worker')
     p.add_argument('--configure-only', action='store_true', help='Change access mode/worker settings without downloading or updating application code')
     p.add_argument('--no-proxy', action='store_true', help='Skip the optional Caddy question during interactive setup')
     p.add_argument('--no-install-deps', action='store_true'); p.add_argument('--no-backup', action='store_true')
@@ -584,7 +595,8 @@ def main(argv=None):
     if args.with_worker and args.without_worker: raise ValueError('Choose either --with-worker or --without-worker')
     if args.dry_run:
         configure_access(args)
-        print(json.dumps({'command': args.command, 'mode': args.mode, 'origin': args.origin, 'listen': args.listen, 'prefix': args.prefix, 'data': args.data_dir, 'config': args.config_dir, 'backups': args.backup_dir, 'caddy': args.mode == 'caddy', 'with_worker': args.with_worker, 'purge': args.purge, 'rollback': args.rollback, 'changes_made': False}, indent=2)); return
+        worker = not args.without_worker if args.command == 'setup' else True if args.with_worker else False if args.without_worker else 'preserve existing setting'
+        print(json.dumps({'command': args.command, 'mode': args.mode, 'origin': args.origin, 'listen': args.listen, 'prefix': args.prefix, 'data': args.data_dir, 'config': args.config_dir, 'backups': args.backup_dir, 'caddy': args.mode == 'caddy', 'with_worker': worker, 'purge': args.purge, 'rollback': args.rollback, 'changes_made': False}, indent=2)); return
     if platform.system() != 'Linux' or not hasattr(os, 'geteuid') or os.geteuid() != 0: raise RuntimeError('Run on a Linux server as root (sudo); use --dry-run to inspect the plan elsewhere')
     if not shutil.which('systemctl') or not Path('/run/systemd/system').is_dir(): raise RuntimeError('A running systemd installation is required')
     configure_access(args, interactive=sys.stdin.isatty())

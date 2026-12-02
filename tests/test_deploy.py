@@ -6,6 +6,7 @@ import tarfile
 import tempfile
 import unittest
 from unittest.mock import patch, Mock
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location('unfold_deploy', ROOT / 'deploy/manage.py')
@@ -15,6 +16,70 @@ class DeploymentTests(unittest.TestCase):
     def test_dry_run_has_no_side_effects(self):
         with patch.object(deploy, 'Manager', side_effect=AssertionError('Dry-run created a manager')), patch.object(deploy, 'run', side_effect=AssertionError('Dry-run executed a command')):
             deploy.main(['setup', '--domain', 'example.com', '--dry-run'])
+
+    def test_new_install_builds_locally_unless_explicitly_disabled(self):
+        for flags, enabled in [([], True), (['--with-worker'], True), (['--without-worker'], False)]:
+            with self.subTest(flags=flags), patch('sys.stdout', new_callable=io.StringIO) as output:
+                deploy.main(['setup', '--domain', 'example.com', '--dry-run', *flags])
+                self.assertIs(json.loads(output.getvalue())['with_worker'], enabled)
+
+    def test_update_preserves_worker_choice_until_explicitly_changed(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            manager = self.make_manager(Path(temporary), with_worker=False)
+            (Path(manager.state['prefix']) / 'current').mkdir()
+            manager.args.configure_only = True
+            for method in ['ensure_packages', 'ensure_node', 'switch', 'backup', 'write_units', 'health', 'rebuild', 'print_commands']:
+                setattr(manager, method, Mock())
+            with patch.object(deploy, 'run') as commands:
+                manager.update()
+                manager.ensure_node.assert_not_called()
+                self.assertFalse(manager.state['with_worker'])
+                manager.args.with_worker = True
+                manager.update()
+                manager.ensure_node.assert_called_once()
+                self.assertTrue(manager.state['with_worker'])
+                self.assertIn(('systemctl', 'enable', '--now', 'unfold-worker'), [c.args for c in commands.call_args_list])
+                manager.health.assert_any_call(worker=True)
+
+    def test_setup_installs_and_starts_worker_by_default(self):
+        for external in [False, True]:
+            with self.subTest(external=external), tempfile.TemporaryDirectory() as temporary:
+                manager = self.make_manager(Path(temporary), installed=False)
+                paths = manager.state.copy()
+                manager.args = deploy.parser().parse_args(['setup', '--prefix', paths['prefix'], '--data-dir', paths['data'], '--config-dir', paths['config'], '--backup-dir', paths['backups'], '--origin', paths['origin'], *(['--without-worker'] if external else [])])
+                deploy.configure_access(manager.args)
+                (manager.config / 'unfold.env').write_text('DATA_DIR=' + str(Path(paths['data']).resolve()) + '\nPUBLIC_ORIGIN=' + paths['origin'] + '\nADMIN_TOKEN=keep-this-key\n')
+                candidate = Path(paths['prefix']) / 'releases/new'
+                candidate.mkdir(parents=True); manager.temporary.append(candidate)
+                manager.stage = Mock(return_value=candidate)
+                for method in ['ensure_packages', 'ensure_node', 'seed_bootstrap', 'switch', 'write_units', 'health', 'proxy', 'rebuild', 'print_commands']:
+                    setattr(manager, method, Mock())
+                account = SimpleNamespace(pw_uid=1000, pw_gid=1000)
+                with patch.object(deploy, 'pwd', SimpleNamespace(getpwnam=lambda name: account)), patch.object(deploy.os, 'chown', create=True), patch.object(deploy, 'run') as commands:
+                    manager.setup()
+                    self.assertIs(manager.state['with_worker'], not external)
+                    self.assertEqual(manager.ensure_node.call_count, 0 if external else 1)
+                    self.assertEqual(('systemctl', 'enable', '--now', 'unfold-worker') in [c.args for c in commands.call_args_list], not external)
+                    if not external: manager.health.assert_any_call(worker=True)
+                    self.assertEqual(manager.state['python_path'], deploy.sys.executable)
+                    self.assertTrue(manager.state['installed'])
+
+    def test_worker_health_waits_for_real_heartbeat(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            manager = self.make_manager(Path(temporary))
+            responses = []
+            for online in [False, True]:
+                response = Mock(); response.status = 200
+                response.read.return_value = json.dumps({'worker': {'online': online}}).encode()
+                response.__enter__ = Mock(return_value=response); response.__exit__ = Mock(return_value=False)
+                responses.append(response)
+            with patch.object(deploy.urllib.request, 'urlopen', side_effect=responses) as request, patch.object(deploy.time, 'sleep') as delay:
+                manager.health(worker=True)
+                self.assertEqual(request.call_count, 2)
+                delay.assert_called_once_with(.5)
+            with patch.object(deploy.urllib.request, 'urlopen', return_value=responses[0]), patch.object(deploy.time, 'sleep'):
+                with self.assertRaisesRegex(RuntimeError, 'journalctl -u unfold-worker'):
+                    manager.health(worker=True)
 
     def test_paths_cannot_overlap_or_target_system_roots(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -128,13 +193,14 @@ class DeploymentTests(unittest.TestCase):
             self.assertTrue(any(c.args[0] == ['systemctl', 'enable', '--now', 'unfold'] for c in commands.call_args_list))
 
     def test_units_include_restart_isolation_and_worker_lifecycle(self):
-        state = dict(prefix='/opt/unfold', data='/var/lib/unfold', config='/etc/unfold', user='unfold', listen='127.0.0.1:8080', with_worker=True)
+        state = dict(prefix='/opt/unfold', data='/var/lib/unfold', config='/etc/unfold', user='unfold', listen='127.0.0.1:8080', with_worker=True, python_path='/usr/bin/python3.11')
         service = deploy.unit_file(state); worker = deploy.unit_file(state, True)
-        self.assertIn('Restart=on-failure', service)
+        self.assertIn('Restart=always', service)
         self.assertIn('ProtectSystem=strict', service)
         self.assertIn('MemoryMax=192M', service)
         self.assertIn('Wants=network-online.target unfold-worker.service', service)
         self.assertIn('PartOf=unfold.service', worker)
+        self.assertIn('ExecStart="/usr/bin/python3.11" -u ', worker)
         self.assertIn('--server http://127.0.0.1:8080', worker)
 
 if __name__ == '__main__': unittest.main()

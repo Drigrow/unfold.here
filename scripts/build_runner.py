@@ -10,7 +10,9 @@ def run_build(command, site, environment):
                             stderr=subprocess.STDOUT, encoding='utf-8', errors='replace', timeout=600)
     print(result.stdout, end='', flush=True)
     if result.returncode:
-        raise RuntimeError('Build command failed:\n' + result.stdout[-3500:])
+        out = result.stdout or ''
+        summary = out if len(out) <= 3500 else out[:1500] + '\n...\n' + out[-2000:]
+        raise RuntimeError('Build command failed:\n' + summary)
 
 def request(server, path, method='GET', data=None, content_type='application/json', timeout=120):
     req=urllib.request.Request(server.rstrip('/')+path,data=data,method=method,headers={'Authorization':'Bearer '+os.environ['ADMIN_TOKEN'],'Content-Type':content_type})
@@ -58,7 +60,10 @@ def main():
             if not args.use_local_deps:
                 npm=shutil.which('npm.cmd' if os.name=='nt' else 'npm')
                 if not npm:raise RuntimeError('npm not installed')
-                run_build([npm,'ci','--no-fund','--no-audit'],site,environment)
+                try:
+                    run_build([npm,'ci','--no-fund','--no-audit'],site,environment)
+                except RuntimeError:
+                    run_build([npm,'install','--no-save','--no-fund','--no-audit'],site,environment)
             run_build(['node','scripts/build.mjs'],site,environment)
             (output/'release.json').write_text(json.dumps({'jobId':args.job}),encoding='utf-8')
             artifact=io.BytesIO()
