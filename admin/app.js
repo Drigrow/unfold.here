@@ -131,9 +131,21 @@ function showText() {
   renderEditorMetrics();
   renderOperation();
 }
-function localize(){document.documentElement.lang=ui==='en'?'en':'zh-CN';document.querySelectorAll('[data-i18n]').forEach(e=>{e.dataset.zh??=e.textContent;e.textContent=ui==='en'?(AdminWords[e.dataset.i18n]||e.dataset.zh):e.dataset.zh});document.querySelectorAll('[data-placeholder]').forEach(e=>{e.dataset.zhPlaceholder??=e.getAttribute('placeholder')||({findEntry:'查找文章或相册',titlePlaceholder:'给这篇内容起个标题',summaryPlaceholder:'用一两句话介绍这篇内容',projectExample:'例如：OpenWrt、Maxwell 摄影复刻',tagsExample:'例如：校园网，路由器',bodyPlaceholder:'直接写正文，或粘贴已有文字。图片可直接 Ctrl+V 粘贴或拖进来。'}[e.dataset.placeholder]||'');e.placeholder=ui==='en'?(AdminWords[e.dataset.placeholder]||e.dataset.zhPlaceholder):e.dataset.zhPlaceholder});$('ui-zh').setAttribute('aria-pressed',String(ui==='zh'));$('ui-en').setAttribute('aria-pressed',String(ui==='en'));$('view-site').href=ui==='en'?'/en/':'/';document.title='Unfold · '+T('内容管理','Content manager');syncTheme();showText();renderPhotos();renderCover();renderItems();showSaveState()}
+function localize(){document.documentElement.lang=ui==='en'?'en':'zh-CN';document.querySelectorAll('[data-i18n]').forEach(e=>{e.dataset.zh??=e.textContent;e.textContent=ui==='en'?(AdminWords[e.dataset.i18n]||e.dataset.zh):e.dataset.zh});document.querySelectorAll('[data-placeholder]').forEach(e=>{e.dataset.zhPlaceholder??=e.getAttribute('placeholder')||({findEntry:'查找文章或相册',titlePlaceholder:'给这篇内容起个标题',summaryPlaceholder:'用一两句话介绍这篇内容',projectExample:'例如：旅行记录、读书笔记',tagsExample:'例如：摄影，随笔',bodyPlaceholder:'直接写正文，或粘贴已有文字。图片可直接 Ctrl+V 粘贴或拖进来。'}[e.dataset.placeholder]||'');e.placeholder=ui==='en'?(AdminWords[e.dataset.placeholder]||e.dataset.zhPlaceholder):e.dataset.zhPlaceholder});$('ui-zh').setAttribute('aria-pressed',String(ui==='zh'));$('ui-en').setAttribute('aria-pressed',String(ui==='en'));$('view-site').href=ui==='en'?'/en/':'/';document.title='Unfold · '+T('内容管理','Content manager');syncTheme();showText();renderPhotos();renderCover();renderItems();showSaveState()}
 function friendly(error){const text=error.message||String(error);const aiErrors=[['configure an AI provider first','请先配置 AI 服务。','Configure an AI provider first.'],['AI provider connection failed','无法连接模型服务或请求超时，请检查服务地址。','The provider could not be reached or timed out. Check its URL.'],['AI output is not valid JSON','模型没有返回有效 JSON，请开启 JSON 输出或换一个模型。','The model did not return valid JSON. Enable JSON output or choose another model.'],['AI tag translation is incomplete','模型返回的标签译文不完整，标签已保留。','The tag translation is incomplete. Your tags were kept.'],['AI translation is incomplete','模型返回的翻译不完整，原文已保留。','The translation is incomplete. Your original text was kept.'],['AI translation dropped an image','模型遗漏了图片引用，原文已保留。','The model dropped an image reference. Your original text was kept.'],['invalid provider URL or model','请填写完整的 http/https 服务地址和模型名称。','Enter a complete http/https provider URL and model ID.'],['AI output was truncated','模型输出被截断，请分段翻译或调整模型设置。','The model output was truncated. Translate a shorter passage or adjust the model.'],['AI did not return usable tags','模型没有生成有效标签，请补充项目描述后重试。','The model returned no usable tags. Add a project description and retry.']];for(const [key,zh,en] of aiErrors)if(text.includes(key))return T(zh,en);if(text.includes('AI provider returned HTTP'))return T('模型服务返回错误，请检查密钥、模型名称，以及 JSON 输出开关。','The provider returned an error. Check the key, model ID and JSON output setting.')+' '+text.match(/HTTP \d+/)?.[0];if(text.includes('invalid token'))return T('访问密钥不正确。','Incorrect access key.');if(text.includes('401'))return T('请重新登录。','Please sign in again.');if(text.includes('draft changed'))return T('内容在别处被修改，请重新打开后保存。','This entry changed elsewhere. Reopen it before saving.');if(text.includes('invalid slug'))return T('网址可留空；自定义时使用小写字母、数字和短横线。','Leave the address blank, or use lowercase letters, numbers and hyphens.');if(text.includes('URL separators'))return T('项目名和标签请去掉 /、#、? 等符号。','Remove /, #, ? and similar separators from tags.');return text}
-async function api(path,options={}){const r=await fetch(path,{...options,headers:{...(options.body instanceof FormData?{}:{'Content-Type':'application/json'}),...options.headers}});const raw=await r.text();let value;try{value=JSON.parse(raw)}catch{value={error:raw}}if(!r.ok)throw Error(r.status+': '+(value.error||T('请求失败','Request failed')));return value}
+async function api(path, options = {}) {
+  let response;
+  try { response = await fetch(path, {...options, headers: {...(options.body instanceof FormData ? {} : {'Content-Type':'application/json'}), ...options.headers}}); }
+  catch { throw Error(T('网络连接失败，内容已保留，请重试。', 'Connection failed. Your content was kept; please retry.')); }
+  const raw = await response.text();
+  let value;
+  try { value = JSON.parse(raw); }
+  catch {
+    throw Error(T('服务器暂时无法完成请求，内容已保留，请稍后重试。', 'The server could not complete this request. Your content was kept; retry shortly.') + ' (HTTP ' + response.status + ')');
+  }
+  if (!response.ok) throw Error(response.status + ': ' + (typeof value?.error === 'string' ? value.error.slice(0, 500) : T('请求失败', 'Request failed')));
+  return value;
+}
 function syncButtons(){document.querySelectorAll('.action-bar button, .entry-list button, #create, #tag-translations button').forEach(b=>b.disabled=busy||pending>0);$('complete-tags').disabled=busy||pending>0||!missingTagLabels().length}
 function action(fn){return async event=>{event?.preventDefault();if(busy)return;busy=true;$('editor').inert=true;syncButtons();try{await fn(event)}catch(error){notice(friendly(error))}finally{busy=false;$('editor').inert=false;syncButtons()}}}
 function maySwitch(){if(pending){notice(T('请等图片上传完成。','Wait for image uploads to finish.'));return false}return !dirty||confirm(T('当前修改尚未保存，确定切换内容？','Discard unsaved changes and switch entries?'))}
@@ -215,7 +227,7 @@ async function list() {
   renderItems();
   updateTagCatalog();
 }
-function fill(d,s={}){if(!d.id||d.id!==current?.id)$('ai-note').value='';$('ai-tag-status').textContent='';$('ai-translation-status').textContent='';current=d;state=s;tagPairs=new Map((d.tags||[]).map((key,i)=>[key,documentTagLabels(d,key,i)]));texts={zh:{title:d.title||'',summary:d.summary||'',body:d.body||''},en:{title:d.english?.title||'',summary:d.english?.summary||'',body:d.english?.body||''}};language='zh';photos=(d.gallery||[]).map(p=>({...p}));cover=d.cover||'';$('slug').value=d.slug||'';$('slug').disabled=!!d.publishedAt;document.querySelector('[name="kind"][value="'+(d.kind==='photo'?'photo':'post')+'"]').checked=true;document.querySelectorAll('[name="kind"]').forEach(e=>e.disabled=!!d.publishedAt);$('project-name').value=d.tags?.[0]||'';$('tags').value=(d.tags||[]).slice(1).join(', ');$('source-url').value=d.project?.source||'';$('demo-url').value=d.project?.demo||'';$('stack').value=(d.project?.stack||[]).join(', ');$('revisions').replaceChildren();dirty=false;showSaveState();$('withdraw').hidden=!state.published;showText();renderPhotos();renderCover()}
+function fill(d,s={}){if(!d.id||d.id!==current?.id)$('ai-note').value='';$('ai-tag-status').textContent='';$('ai-translation-status').textContent='';current=d;state=s;tagPairs=new Map((d.tags||[]).map((key,i)=>[key,documentTagLabels(d,key,i)]));texts={zh:{title:d.title||'',summary:d.summary||'',body:d.body||''},en:{title:d.english?.title||'',summary:d.english?.summary||'',body:d.english?.body||''}};language='zh';photos=(d.gallery||[]).map(p=>({...p}));cover=d.cover||'';$('category').value=d.category||'';$('slug').value=d.slug||'';$('slug').disabled=!!d.publishedAt;document.querySelector('[name="kind"][value="'+(d.kind==='photo'?'photo':'post')+'"]').checked=true;document.querySelectorAll('[name="kind"]').forEach(e=>e.disabled=!!d.publishedAt);$('project-name').value=d.tags?.[0]||'';$('tags').value=(d.tags||[]).slice(1).join(', ');$('source-url').value=d.project?.source||'';$('demo-url').value=d.project?.demo||'';$('stack').value=(d.project?.stack||[]).join(', ');$('revisions').replaceChildren();dirty=false;showSaveState();$('withdraw').hidden=!state.published;showText();renderPhotos();renderCover()}
 function tags(){return [...new Set([$('project-name').value.trim(),...$('tags').value.split(/[,，]/).map(s=>s.trim())].filter(Boolean).map(canonicalTag))]}
 async function save({announce = true} = {}) {
   if (pending) throw Error(T('请等图片上传完成。', 'Wait for uploads to finish.'));
@@ -226,7 +238,7 @@ async function save({announce = true} = {}) {
   if(labelPairs.some(tag=>!tag.zh&&!tag.en))throw Error(T('每个标签至少填写一种语言。','Give each tag at least one language label.'));
   const d = {...current, title:texts.zh.title.trim(), summary:texts.zh.summary, body:texts.zh.body,
     slug:$('slug').value.trim(), kind:current?.publishedAt ? current.kind : kind(), tags:labels, tagLabels:labelPairs,
-    cover, gallery:photos.map(p => ({...p}))};
+    category:$('category').value.trim(), cover, gallery:photos.map(p => ({...p}))};
   const translated = labelPairs.map(tag=>tag.en);
   if (texts.en.title || texts.en.summary || texts.en.body || translated.some(Boolean)) d.english = {...texts.en, tags:translated};
   else delete d.english;
@@ -253,7 +265,7 @@ async function save({announce = true} = {}) {
   return saved;
 }
 function photoInput(parent,label,value,set,example=''){const l=document.createElement('label'),s=document.createElement('span'),i=document.createElement('input');s.textContent=label;i.value=value||'';i.placeholder=example;i.oninput=()=>{set(i.value);changed()};l.append(s,i);parent.append(l)}
-function renderPhotos(){$('gallery').replaceChildren();photos.forEach((p,index)=>{const card=document.createElement('article');card.className='album-card';const img=document.createElement('img');img.src='/api/media/'+p.asset;img.alt=p.alt||p.caption||'';const info=document.createElement('div'),controls=document.createElement('div');controls.className='controls';controls.append(button(cover===p.asset?T('当前封面','Current cover'):T('设为封面','Use as cover'),()=>{cover=p.asset;renderCover();renderPhotos();changed()}),button(T('上移','Move up'),()=>{if(index){[photos[index-1],photos[index]]=[photos[index],photos[index-1]];renderPhotos();changed()}}),button(T('下移','Move down'),()=>{if(index<photos.length-1){[photos[index+1],photos[index]]=[photos[index],photos[index+1]];renderPhotos();changed()}}),button(T('移除','Remove'),()=>{photos.splice(index,1);renderPhotos();changed()}));info.append(controls);const suffix=language==='en'?'En':'';photoInput(info,T('照片说明（选填）','Caption (optional)'),p['caption'+suffix],v=>p['caption'+suffix]=v,T('这张照片拍了什么？','What is in this photo?'));photoInput(info,T('图片描述（选填，供读屏使用）','Image description (optional, for screen readers)'),p['alt'+suffix],v=>p['alt'+suffix]=v);const details=document.createElement('details'),summary=document.createElement('summary'),fields=document.createElement('div');summary.textContent=T('拍摄信息（选填）','Camera details (optional)');fields.className='field-grid';details.append(summary,fields);for(const [key,zh,en,example] of [['camera','相机','Camera','Seagull 4B-1'],['lens','镜头','Lens','75 mm'],['film','胶卷／感光度','Film / ISO','Kodak Gold 200'],['exposure','曝光参数','Exposure','f/8 · 1/125 s']])photoInput(fields,T(zh,en),p[key],v=>p[key]=v,example);info.append(details);card.append(img,info);$('gallery').append(card)})}
+function renderPhotos(){$('gallery').replaceChildren();photos.forEach((p,index)=>{const card=document.createElement('article');card.className='album-card';const img=document.createElement('img');img.src='/api/media/'+p.asset;img.alt=p.alt||p.caption||'';const info=document.createElement('div'),controls=document.createElement('div');controls.className='controls';controls.append(button(cover===p.asset?T('当前封面','Current cover'):T('设为封面','Use as cover'),()=>{cover=p.asset;renderCover();renderPhotos();changed()}),button(T('上移','Move up'),()=>{if(index){[photos[index-1],photos[index]]=[photos[index],photos[index-1]];renderPhotos();changed()}}),button(T('下移','Move down'),()=>{if(index<photos.length-1){[photos[index+1],photos[index]]=[photos[index],photos[index+1]];renderPhotos();changed()}}),button(T('移除','Remove'),()=>{photos.splice(index,1);renderPhotos();changed()}));info.append(controls);const suffix=language==='en'?'En':'';photoInput(info,T('照片说明（选填）','Caption (optional)'),p['caption'+suffix],v=>p['caption'+suffix]=v,T('这张照片拍了什么？','What is in this photo?'));photoInput(info,T('图片描述（选填，供读屏使用）','Image description (optional, for screen readers)'),p['alt'+suffix],v=>p['alt'+suffix]=v);const details=document.createElement('details'),summary=document.createElement('summary'),fields=document.createElement('div');summary.textContent=T('拍摄信息（选填）','Camera details (optional)');fields.className='field-grid';details.append(summary,fields);for(const [key,zh,en,example] of [['focalLength','焦距','Focal length','50 mm'],['iso','ISO','ISO','ISO 200'],['aperture','光圈','Aperture','f/8'],['shutter','快门','Shutter','1/125 s'],['flash','闪光灯','Flash','Did not fire']])photoInput(fields,T(zh,en),p[key],v=>p[key]=v,example);info.append(details);card.append(img,info);$('gallery').append(card)})}
 function renderCover(){$('cover-preview').replaceChildren();if(!cover)return;const img=document.createElement('img');img.src='/api/media/'+cover;img.alt=T('封面','Cover');$('cover-preview').append(img,button(T('移除','Remove'),()=>{cover='';renderCover();renderPhotos();changed()}))}
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const TARGET_STANDARD_BYTES = 1 * 1024 * 1024;
@@ -335,6 +347,28 @@ async function upload(file){
   const prepared = await prepareImageForUpload(file);
   const form=new FormData();
   form.append('file', prepared);
+  if (prepared !== file && file.size <= MAX_UPLOAD_BYTES && typeof createImageBitmap === 'function') {
+    // Bake orientation into pixels before removing all image-container metadata.
+    const master=await decodeImageSource(file);
+    try {
+      const canvas=document.createElement('canvas');canvas.width=master.width;canvas.height=master.height;
+      canvas.getContext('2d').drawImage(master.source,0,0,canvas.width,canvas.height);
+      const blob=await canvasToWebP(canvas,1);
+      if(blob && blob.size<=MAX_UPLOAD_BYTES) form.append('original',new File([blob],'master.webp',{type:'image/webp'}));
+    } finally { master.close(); }
+  }
+  if (!/^image\/gif$/i.test(file.type || '') && !/\.gif$/i.test(file.name || '') && typeof createImageBitmap === 'function') {
+    const decoded = await decodeImageSource(prepared);
+    try {
+      for (const width of [480,960,1600]) {
+        if (decoded.width < width) continue;
+        const canvas=document.createElement('canvas');canvas.width=width;canvas.height=Math.max(1,Math.round(decoded.height*width/decoded.width));
+        canvas.getContext('2d').drawImage(decoded.source,0,0,canvas.width,canvas.height);
+        const blob=await canvasToWebP(canvas,.82);
+        if (blob && blob.size < MAX_UPLOAD_BYTES) form.append('display'+width,new File([blob],'display.webp',{type:'image/webp'}));
+      }
+    } finally { decoded.close(); }
+  }
   return api('/api/media',{method:'POST',body:form});
 }
 function replaceUpload(locale,marker,value){const body=locale===language?$('body').value:(texts[locale].body||'');texts[locale].body=body.replace(marker,value);if(locale===language){$('body').value=texts[locale].body;preview()}changed()}
@@ -394,6 +428,7 @@ function parseTiffExif(view, tiffStart, limit) {
       const entry = base + 2 + i * 12;
       if (entry + 12 > limit) break;
       const tag = u16(entry);
+      if (![0x8769,0x920a,0x8827,0x829d,0x829a,0x9209].includes(tag)) continue;
       const type = u16(entry + 2);
       const cnt = u32(entry + 4);
       const valPtr = entry + 8;
@@ -412,24 +447,13 @@ function parseTiffExif(view, tiffStart, limit) {
   };
   const ifd0 = readIfd(u32(tiffStart + 4));
   const exif = ifd0[0x8769] ? readIfd(ifd0[0x8769]) : {};
-  const make = (ifd0[0x010f] || '').trim();
-  const model = (ifd0[0x0110] || '').trim();
-  const camera = make && model && !model.toLowerCase().startsWith(make.toLowerCase()) ? make + ' ' + model : (model || make);
-  const lens = (exif[0xa434] || '').trim();
-  const iso = exif[0x8827] ? 'ISO ' + exif[0x8827] : '';
-  const parts = [];
-  if (exif[0x920a]) parts.push(Math.round(exif[0x920a] * 10) / 10 + ' mm');
-  if (exif[0x829d]) parts.push('f/' + (Math.round(exif[0x829d] * 10) / 10));
-  if (exif[0x829a]) {
-    const t = exif[0x829a];
-    parts.push(t < 1 ? '1/' + Math.round(1 / t) + ' s' : (Math.round(t * 10) / 10) + ' s');
-  }
-  return {
-    ...(camera ? { camera } : {}),
-    ...(lens ? { lens } : {}),
-    ...(iso ? { film: iso } : {}),
-    ...(parts.length ? { exposure: parts.join(' · ') } : {}),
-  };
+  const result = {};
+  if (exif[0x920a]) result.focalLength = Math.round(exif[0x920a] * 10) / 10 + ' mm';
+  if (exif[0x8827]) result.iso = 'ISO ' + exif[0x8827];
+  if (exif[0x829d]) result.aperture = 'f/' + Math.round(exif[0x829d] * 10) / 10;
+  if (exif[0x829a]) { const value=exif[0x829a]; result.shutter = value < 1 ? '1/' + Math.round(1/value) + ' s' : Math.round(value*100)/100 + ' s'; }
+  if (exif[0x9209] !== undefined) result.flash = (exif[0x9209] & 1) ? 'Fired' : 'Did not fire';
+  return result;
 }
 async function uploadAlbum(files){pending++;syncButtons();try{for(const f of files){notice(T('正在上传照片…','Uploading photos…'));const exif=await extractExif(f);const a=await upload(f);photos.push({asset:a.id,alt:'',caption:'',...exif});if(!cover)cover=a.id;renderPhotos();renderCover();changed()}notice(T('照片已添加，记得保存草稿。','Photos added. Save the draft to keep them.'))}catch(error){notice(friendly(error))}finally{pending--;syncButtons()}}
 function publicationJobStatus(job, jobs) {
@@ -655,6 +679,8 @@ function renderSiteImage() {
   }));
 }
 function fillSiteSettings(cfg) {
+  $('site-author').value = cfg.authorName || '';
+  $('site-profile').value = cfg.profileUrl || '';
   siteSettings = cfg || siteSettings;
   if ($('site-desc-zh')) $('site-desc-zh').value = siteSettings.descriptionZh || '';
   if ($('site-desc-en')) $('site-desc-en').value = siteSettings.descriptionEn || '';
@@ -749,6 +775,8 @@ $('site-form')?.addEventListener('submit', action(async () => {
   const saved = await api('/api/site/settings', {
     method: 'PUT',
     body: JSON.stringify({
+      authorName: $('site-author').value.trim(),
+      profileUrl: $('site-profile').value.trim(),
       descriptionZh: $('site-desc-zh').value.trim(),
       descriptionEn: $('site-desc-en').value.trim(),
       socialImageMode: mode,
@@ -765,6 +793,8 @@ $('site-skip')?.addEventListener('click', action(async () => {
   const saved = await api('/api/site/settings', {
     method: 'PUT',
     body: JSON.stringify({
+      authorName: $('site-author').value.trim(),
+      profileUrl: $('site-profile').value.trim(),
       descriptionZh: $('site-desc-zh').value.trim(),
       descriptionEn: $('site-desc-en').value.trim(),
       socialImageMode: 'none',
@@ -776,3 +806,24 @@ $('site-skip')?.addEventListener('click', action(async () => {
 }));
 window.addEventListener('beforeunload',e=>{if(dirty||pending){e.preventDefault();e.returnValue=''}});
 syncTheme();localize();enter().catch(()=>{$('workspace').hidden=true;$('login').hidden=false});
+
+$('export-entry').onclick=action(async()=>{if(!current?.id||dirty)await save({announce:false});location.href='/api/entries/'+current.id+'/export'});
+
+$('import-images').onclick = action(async () => {
+  if (pending) throw Error(T('请等图片上传完成。','Wait for uploads to finish.'));
+  const original = $('body').value;
+  const pattern = /!\[[^\]]*\]\((https?:\/\/[^\s)]+)(?:\s+['"][^)]*)?\)/g;
+  const matches = [...original.matchAll(pattern)];
+  if (!matches.length) { notice(T('正文里没有可导入的外部图片。','No external images were found in this text.')); return; }
+  const replacements = new Map();
+  for (const match of matches) {
+    if (!replacements.has(match[1])) {
+      notice(T('正在导入图片：','Importing images: ') + (replacements.size + 1) + '/' + new Set(matches.map(item=>item[1])).size);
+      const asset = await api('/api/media/import',{method:'POST',body:JSON.stringify({url:match[1]})});
+      replacements.set(match[1],asset.reference);
+    }
+  }
+  $('body').value = original.replace(pattern,(match,url)=>match.replace(url,replacements.get(url)));
+  capture(); preview(); changed();
+  notice(T('图片已导入并保留原位置，记得保存草稿。','Images were imported in place. Save the draft to keep them.'));
+});

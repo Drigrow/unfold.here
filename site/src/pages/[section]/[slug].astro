@@ -1,6 +1,8 @@
 ---
 import 'katex/dist/katex.min.css';
 import Layout from '../../layouts/Layout.astro';
+import PhotoViewer from '../../components/PhotoViewer.astro';
+import MarkdownDiagrams from '../../components/MarkdownDiagrams.astro';
 import { getEntryDetailById, getEntrySummaries } from '../../lib/content-api';
 import { base, date, t } from '../../lib/content';
 
@@ -38,6 +40,7 @@ if (!detail) {
       </div>
       {detail.summary && <p class="article-summary">{detail.summary}</p>}
       <div class="tags">
+        {detail.category && <a href={`${base}/categories/${encodeURIComponent(detail.category)}/`}>{detail.category}</a>}
         {detail.tags.map((tag) => (
           <a href={tag.url}>{tag.isProject ? '' : '#'}{tag.name}</a>
         ))}
@@ -59,18 +62,20 @@ if (!detail) {
       </details>
     )}
     <div class="prose" set:html={detail.html} />
+    <MarkdownDiagrams />
     {detail.gallery.length > 0 && (
       <div class="gallery">
         {detail.gallery.map((p) => (
           <figure>
             <a href={p.src} target="_blank" rel="noopener" aria-label={`${t('查看大图', 'View full image')}: ${p.alt}`}>
-              <img src={p.src} alt={p.alt} loading="lazy" decoding="async" />
+              <img src={p.src} srcset={p.srcset} sizes="(max-width:800px) 95vw, 800px" alt={p.alt} loading="lazy" decoding="async" />
             </a>
-            <figcaption>{[p.caption, p.camera, p.lens, p.film, p.exposure].filter(Boolean).join(' · ')}</figcaption>
+            <figcaption>{[p.caption, p.focalLength, p.iso, p.aperture, p.shutter, p.flash].filter(Boolean).join(' · ')}</figcaption>
           </figure>
         ))}
       </div>
     )}
+    {detail.gallery.length > 0 && <PhotoViewer />}
     {detail.projectLinks && (
       <section class="article-end">
         <h2>{t('相关链接', 'Links')}</h2>

@@ -27,10 +27,17 @@ Review the generated draft, save it, preview the full page, and publish explicit
 
 ## Photos and page addresses
 
-Choose Photography and add one or several photos. Each photo has a caption, optional accessible description, camera, lens, film/ISO, and exposure fields. Move photos up or down, remove them, or select a cover. Switch the content language to edit the other language's captions.
+Choose Photography and add one or several photos. Each photo has a caption, optional accessible description, focal length, ISO, aperture, shutter, and flash fields. Move photos up or down, remove them, or select a cover. Switch the content language to edit the other language's captions.
 
 Page addresses are optional and generated when blank. A custom address uses lowercase letters, numbers, and hyphens; it becomes fixed after the first publication. Source code and demo URLs are optional. Previously published project entries retain their existing URLs and appear in the writing list.
 
 ## Publication state
 
 Saving only changes the draft. A preview builds an authenticated copy without changing the public release. Publishing and unpublishing both wait for the build worker; a failed build keeps the previous public release. Retry failed builds in the progress panel. To revert content, restore a revision as a draft and publish it explicitly.
+
+
+## Maintenance controls
+
+Configure author/profile explicitly; defaults are generic. Categories can be edited and browsed from Writing. Translation shows background progress; retry the same source to resume completed parts. Export article and images provides relatively linked bilingual Markdown. Import external images retains their position; save the draft afterward.
+
+Photo metadata is restricted to focal length, ISO, aperture, shutter and flash. Device/lens/location data are removed. Sanitized masters stay private, with display variants published. Open album images for thumbnails, arrow keys, Escape and optional fullscreen. English tag/project links use English slugs and switch to the same topic in the other language.

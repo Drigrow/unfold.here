@@ -143,6 +143,34 @@ async function completeTagTranslations(onlyKey) {
     renderTagTranslations();
   }
 }
+let translationRetry = null;
+async function translateInBackground(input, status) {
+  const source = JSON.stringify({entry:current?.id || '', ...input});
+  const persist = !!crypto.subtle;
+  const digest = persist ? await crypto.subtle.digest('SHA-256',new TextEncoder().encode(source)) : null;
+  const fingerprint = digest ? Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('') : source;
+  if (!translationRetry && persist) { try { translationRetry=JSON.parse(localStorage.getItem('unfold-translation-job') || 'null'); } catch {} }
+  let job;
+  if (translationRetry?.fingerprint === fingerprint) {
+    try { job = await api('/api/ai/translations/' + translationRetry.id + '/retry', {method:'POST', body:'{}'}); }
+    catch(error) { if(!error.message.startsWith('404:'))throw error;translationRetry=null;try{localStorage.removeItem?.('unfold-translation-job')}catch{}; }
+    if(!job) return translateInBackground(input,status);
+  } else {
+    job = await api('/api/ai/translations', {method:'POST', body:JSON.stringify(input)});
+    translationRetry = {id:job.id, fingerprint};
+    try { if(persist) localStorage.setItem('unfold-translation-job',JSON.stringify(translationRetry)); } catch {}
+  }
+  while (job.status !== 'ready') {
+    if (job.status === 'failed') throw Error(job.error || T('翻译失败，点击翻译可从已完成的位置继续。', 'Translation failed. Click Translate again to resume.'));
+    status.textContent = T('正在翻译：', 'Translating: ') + job.completed + '/' + job.total;
+    await new Promise(resolve => setTimeout(resolve, 1000));
+    job = await api('/api/ai/translations/' + job.id);
+  }
+  translationRetry = null;
+  try { localStorage.removeItem?.('unfold-translation-job'); } catch {}
+  return job.result;
+}
+
 async function generate(task) {
   const translating = task === 'translate';
   const status = $(translating ? 'ai-translation-status' : 'ai-tag-status');
@@ -177,14 +205,10 @@ async function generate(task) {
     : T('正在建议项目与标签…', 'Generating project and tag suggestions…');
   const sourceTags = translating ? [] : tags();
   try {
-    const result = await api('/api/ai/generate', {
-      method: 'POST',
-      body: JSON.stringify({
-        task, sourceLanguage: source, title, summary, body,
-        tags: sourceTags,
-        instruction: note
-      })
-    });
+    const input = {task, sourceLanguage:source, title, summary, body, tags:sourceTags, instruction:note};
+    const result = translating
+      ? await translateInBackground(input, status)
+      : await api('/api/ai/generate', {method:'POST', body:JSON.stringify(input)});
     if (translating) {
       texts[target] = {title: result.title, summary: result.summary, body: result.body};
       language = target;

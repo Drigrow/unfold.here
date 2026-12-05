@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { base, rootBase, lang, t, siteDescription, siteSocialImage } from '../lib/content';
+import { base, rootBase, lang, t, siteDescription, siteSocialImage, siteAuthor, siteProfile } from '../lib/content';
 
 const defaultDescription = siteDescription;
 const {
@@ -11,6 +11,7 @@ const {
   noindex = false,
   publishedAt,
   updatedAt,
+  localizedPaths,
 } = Astro.props;
 
 const metaDescription = (description && String(description).trim()) || defaultDescription;
@@ -18,8 +19,8 @@ const preview = process.env.PREVIEW_BUILD === 'true';
 const hideFromSearch = preview || noindex;
 const path = Astro.url.pathname.slice(base.length) || '/';
 const switchPath = path === '/404/' || path === '/404.html' ? '/404.html' : path;
-const zhPath = rootBase + switchPath;
-const enPath = rootBase + '/en' + switchPath;
+const zhPath = localizedPaths?.zh || rootBase + switchPath;
+const enPath = localizedPaths?.en || rootBase + '/en' + switchPath;
 const alternate = lang === 'zh' ? enPath : zhPath;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const zhUrl = new URL(zhPath, Astro.site);
@@ -42,7 +43,7 @@ const jsonLd = article
       description: metaDescription,
       url: canonical.href,
       inLanguage: lang === 'en' ? 'en' : 'zh-CN',
-      author: { '@type': 'Person', name: 'Drigrow', url: 'https://github.com/Drigrow' },
+      author: { '@type':'Person', name:siteAuthor, ...(siteProfile ? {url:siteProfile} : {}) },
       ...(publishedAt ? { datePublished: publishedAt } : {}),
       ...(updatedAt || publishedAt ? { dateModified: updatedAt || publishedAt } : {}),
       ...(coverUrl ? { image: [coverUrl] } : {}),
@@ -92,7 +93,7 @@ const jsonLd = article
   <meta name="twitter:title" content={title || 'unfold.here'} />
   <meta name="twitter:description" content={metaDescription} />
   {coverUrl && <meta name="twitter:image" content={coverUrl} />}
-  {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd)} />}
+  {jsonLd && <script type="application/ld+json" set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')} />}
   <script is:inline>try{const t=localStorage.getItem('unfold-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}</script>
 </head>
 <body>
@@ -118,9 +119,9 @@ const jsonLd = article
   {preview && <div class="preview-banner">{t('草稿预览 · 仅登录后可见', 'Draft preview · Sign-in required')}</div>}
   <main id="main"><slot /></main>
   <footer class="site-footer">
-    <span>© {new Date().getFullYear()} Drigrow</span>
+    <span>© {new Date().getFullYear()} {siteAuthor}</span>
     <div>
-      <a href="https://github.com/Drigrow" rel="noopener noreferrer" target="_blank">GitHub</a>
+      {siteProfile && <a href={siteProfile} rel="noopener noreferrer" target="_blank">{t('个人主页', 'Profile')}</a>}
       <a href="https://github.com/Drigrow/unfold.here" rel="noopener noreferrer" target="_blank">{t('源码 (GitHub)', 'Source (GitHub)')}</a>
       <a href={`${base}/rss.xml`}>RSS</a>
     </div>

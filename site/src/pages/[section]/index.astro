@@ -3,7 +3,7 @@ import Layout from '../../layouts/Layout.astro';
 import EntryList from '../../components/EntryList.astro';
 import PhotoList from '../../components/PhotoList.astro';
 import { getEntrySummaries, getProjectGroups } from '../../lib/content-api';
-import { t } from '../../lib/content';
+import { base,t } from '../../lib/content';
 
 export function getStaticPaths() {
   return ['posts', 'photos', 'projects'].map((section) => ({ params: { section } }));
@@ -55,4 +55,5 @@ const title = current === 'photos' ? t('摄影', 'Photography') : current === 'p
       )}
     </>
   )}
+<p class="meta"><a href={`${base}/categories/`}>{t('按分类浏览','Browse categories')}</a></p>
 </Layout>

@@ -1,0 +1,20 @@
+<script>
+  const blocks = [...document.querySelectorAll<HTMLElement>('pre[data-language="mermaid"], pre:has(code.language-mermaid)')];
+  if (blocks.length) {
+    const {default: mermaid} = await import('mermaid');
+    mermaid.initialize({startOnLoad:false, securityLevel:'strict', theme:document.documentElement.dataset.theme === 'dark' ? 'dark' : 'default'});
+    for (const [index, block] of blocks.entries()) {
+      try {
+        const {svg} = await mermaid.render('unfold-diagram-' + index, block.querySelector('code')?.textContent || block.textContent || '');
+        const figure = document.createElement('figure');
+        figure.className = 'markdown-diagram';
+        figure.innerHTML = svg;
+        block.replaceWith(figure);
+      } catch { /* Keep the original source readable when a diagram has a syntax error. */ }
+    }
+  }
+</script>
+<style is:global>
+  .markdown-diagram { overflow:auto; margin:1.5rem 0; text-align:center; }
+  .markdown-diagram svg { max-width:100%; height:auto; }
+</style>

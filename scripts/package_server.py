@@ -15,7 +15,7 @@ IGNORED = {'.git', '.runtime', 'data', 'node_modules', '.astro', 'preview', '__p
 def copy_source(destination):
     for name in ['admin', 'site', 'scripts', 'deploy', 'cmd']:
         shutil.copytree(ROOT / name, destination / name, ignore=lambda folder, names: set(names) & IGNORED)
-    for name in ['setup.sh', 'update.sh', 'uninstall.sh', 'go.mod', 'LICENSE', 'README.md', 'README.zh-CN.md', 'USAGE.md', 'USAGE.zh-CN.md']:
+    for name in ['setup.sh', 'update.sh', 'uninstall.sh', 'go.mod', 'LICENSE', 'README.md', 'README.zh-CN.md', 'USAGE.md', 'USAGE.zh-CN.md', 'RELEASE.md', 'TODO.md']:
         shutil.copy2(ROOT / name, destination / name)
 
 def main():
@@ -42,7 +42,9 @@ def main():
                 shutil.copytree(build, stage / 'bootstrap')
             finally:
                 if build.exists() and build.resolve() == (ROOT / 'site/.bundle-bootstrap').resolve(): shutil.rmtree(build)
-        manifest = {'schema': 1, 'arch': args.arch, 'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(), 'bootstrap_site_url': 'https://unfold.here'}
+        revision = subprocess.check_output(['git','rev-parse','HEAD'],cwd=ROOT,text=True).strip()
+        if subprocess.run(['git','diff','--quiet','HEAD'],cwd=ROOT).returncode: revision += '-dirty'
+        manifest = {'source_revision':revision, 'schema': 1, 'arch': args.arch, 'binary_sha256': hashlib.sha256(binary.read_bytes()).hexdigest(), 'bootstrap_site_url': 'https://unfold.here'}
         (stage / 'server-bundle.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
         with tarfile.open(output, 'w:gz') as archive:
             for file in sorted(stage.rglob('*')):

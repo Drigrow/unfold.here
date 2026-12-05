@@ -8,6 +8,7 @@ User=unfold
 Group=unfold
 WorkingDirectory=/opt/unfold/current
 EnvironmentFile=/etc/unfold/unfold.env
+Environment=GOMEMLIMIT=128MiB
 ExecStart=/opt/unfold/current/bin/unfold
 Restart=always
 RestartSec=3

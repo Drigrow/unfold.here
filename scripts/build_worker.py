@@ -18,7 +18,7 @@ from file_lock import acquire_lock
 
 def load_environment(server, env_file=None):
     """Read managed credentials as data, preserving explicit environment values."""
-    if env_file is None and os.environ.get('ADMIN_TOKEN'):
+    if env_file is None and (os.environ.get('BUILD_TOKEN') or os.environ.get('ADMIN_TOKEN')):
         return
     path = pathlib.Path(env_file or '/etc/unfold/unfold.env')
     if env_file is None and not path.exists():
@@ -26,7 +26,7 @@ def load_environment(server, env_file=None):
     values = {}
     for line in path.read_text(encoding='utf-8').splitlines():
         key, separator, value = line.strip().partition('=')
-        if separator and key in {'ADMIN_TOKEN', 'SITE_URL', 'PUBLIC_ORIGIN', 'LISTEN'}:
+        if separator and key in {'ADMIN_TOKEN', 'BUILD_TOKEN', 'SITE_URL', 'PUBLIC_ORIGIN', 'LISTEN'}:
             parts = shlex.split(value, comments=True)
             if len(parts) > 1:
                 raise ValueError(f'Invalid {key} in {path}')
@@ -38,7 +38,7 @@ def load_environment(server, env_file=None):
         local = target.scheme == 'http' and target.hostname in {'127.0.0.1', 'localhost', '::1'} and str(target.port or 80) == listen.rsplit(':', 1)[-1]
         if server.rstrip('/') != values.get('PUBLIC_ORIGIN', '').rstrip('/') and not local:
             return
-    for key in ('ADMIN_TOKEN', 'SITE_URL'):
+    for key in ('BUILD_TOKEN', 'ADMIN_TOKEN', 'SITE_URL'):
         value = values.get(key) or (values.get('PUBLIC_ORIGIN') if key == 'SITE_URL' else '')
         if value and not os.environ.get(key):
             os.environ[key] = value
@@ -62,8 +62,8 @@ def main():
         load_environment(args.server, args.env_file)
     except (OSError, ValueError) as error:
         parser.error(f'Cannot load worker configuration: {error}')
-    if not os.environ.get('ADMIN_TOKEN'):
-        parser.error('Set ADMIN_TOKEN and SITE_URL, or use --env-file /etc/unfold/unfold.env. '
+    if not (os.environ.get('BUILD_TOKEN') or os.environ.get('ADMIN_TOKEN')):
+        parser.error('Set BUILD_TOKEN and SITE_URL (ADMIN_TOKEN is a legacy fallback), or use --env-file /etc/unfold/unfold.env. '
                      'For a managed server, run: sudo bash /opt/unfold/current/update.sh --configure-only --with-worker')
     lock = lock_worker(args.server)
     runner = pathlib.Path(__file__).with_name('build_runner.py')

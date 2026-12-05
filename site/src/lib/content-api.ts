@@ -1,9 +1,11 @@
+import { readFileSync } from 'node:fs';
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import mediaBase from './media-base.mjs';
-import { base, rootBase, lang, t, section, kindLabel, date, link, projectLink, tagName, siteDescription } from './content';
+import { buildTopics } from './topic-routes.mjs';
+import { base, rootBase, lang, t, section, kindLabel, date, link, tagName, siteDescription } from './content';
 
 export type SiteLanguage = 'zh' | 'en';
 export type EntryKind = 'post' | 'photo' | 'project';
@@ -19,17 +21,20 @@ export interface ContentTag {
 export interface ContentMedia {
   id: string;
   url: string;
+  srcset?: string;
 }
 
 export interface ContentPhoto {
   asset: string;
   src: string;
+  srcset?: string;
   alt: string;
   caption: string;
-  camera?: string;
-  lens?: string;
-  film?: string;
-  exposure?: string;
+  focalLength?: string;
+  iso?: string;
+  aperture?: string;
+  shutter?: string;
+  flash?: string;
 }
 
 export interface ContentProjectLinks {
@@ -80,6 +85,8 @@ export interface ProjectGroup {
   url: string;
   count: number;
   items: EntrySummary[];
+  slug: string;
+  paths: {zh: string; en: string};
 }
 
 export interface TagSummary {
@@ -87,6 +94,8 @@ export interface TagSummary {
   name: string;
   url: string;
   count: number;
+  slug: string;
+  paths: {zh: string; en: string};
 }
 
 export interface SiteContentManifest {
@@ -121,31 +130,39 @@ async function renderMarkdownBody(body: string) {
   return (await markdownProcessor).render(normalized);
 }
 
+let imageVariants: Record<string, Array<{id:string; width:number}>> = {};
+try { if(process.env.MEDIA_VARIANTS_PATH) imageVariants=JSON.parse(readFileSync(process.env.MEDIA_VARIANTS_PATH,'utf8')); } catch {}
+const imageSrcset = (id:string) => imageVariants[id]?.map(item=>`${rootBase}/media/${item.id} ${item.width}w`).join(', ') || undefined;
+
 function mediaUrl(assetId?: string): ContentMedia | undefined {
   if (!assetId) return undefined;
-  return { id: assetId, url: `${rootBase}/media/${assetId}` };
+  return { id:assetId, url:`${rootBase}/media/${assetId}`, srcset:imageSrcset(assetId) };
 }
 
-function resolveTags(entry: CollectionEntry<'entries'>): ContentTag[] {
+export async function getTopics() {
+  return buildTopics(await getCollection('entries'), rootBase);
+}
+
+function resolveTags(entry: CollectionEntry<'entries'>, topics: Map<string, any>): ContentTag[] {
   const isWriting = entry.data.kind !== 'photo';
   return (entry.data.tags || []).map((raw, index) => {
     const isProject = index === 0 && isWriting;
     return {
       raw,
-      name: tagName(entry, raw),
-      url: isProject ? projectLink(raw) : `${base}/tags/${encodeURIComponent(raw)}/`,
+      name: topics.get(raw)?.[lang] || topics.get(raw)?.zh || topics.get(raw)?.en || tagName(entry, raw),
+      url: topics.get(raw).paths(isProject ? 'projects/topic' : 'tags')[lang],
       isProject,
     };
   });
 }
 
-function toSummary(entry: CollectionEntry<'entries'>): EntrySummary {
+function toSummary(entry: CollectionEntry<'entries'>, topics: Map<string, any>): EntrySummary {
   const d = entry.data;
   const entrySection = section[d.kind];
   const publishedAt = d.publishedAt || d.createdAt;
   const localizedTitle = lang === 'en' ? (d.english?.title || d.title) : (d.title || d.english?.title || '');
   const localizedSummary = lang === 'en' ? (d.english?.summary || d.summary) : (d.summary || d.english?.summary || '');
-  const resolvedTags = resolveTags(entry);
+  const resolvedTags = resolveTags(entry, topics);
   const coverAsset = d.cover || (d.kind === 'photo' ? String(d.gallery?.[0]?.asset || '') : '');
 
   return {
@@ -179,11 +196,13 @@ function sortedRawEntries(raw: CollectionEntry<'entries'>[]) {
 /** Return normalized, localized entry summaries ordered newest-first. */
 export async function getEntrySummaries(): Promise<EntrySummary[]> {
   const raw = sortedRawEntries(await getCollection('entries'));
-  return raw.map(toSummary);
+  const topics = await getTopics();
+  return raw.map(entry => toSummary(entry, topics));
 }
 
 /** Return grouped project summaries for writing entries. */
 export async function getProjectGroups(): Promise<ProjectGroup[]> {
+  const topics = await getTopics();
   const raw = sortedRawEntries(await getCollection('entries')).filter((e) => e.data.kind !== 'photo');
   const map = new Map<string, ProjectGroup>();
   for (const entry of raw) {
@@ -193,14 +212,16 @@ export async function getProjectGroups(): Promise<ProjectGroup[]> {
     if (!group) {
       group = {
         raw: firstTag,
-        name: tagName(entry, firstTag),
-        url: projectLink(firstTag),
+        name: topics.get(firstTag)?.[lang] || topics.get(firstTag)?.zh || topics.get(firstTag)?.en || tagName(entry, firstTag),
+        url: topics.get(firstTag).paths('projects/topic')[lang],
+        slug: lang === 'en' ? topics.get(firstTag).slug : firstTag,
+        paths: topics.get(firstTag).paths('projects/topic'),
         count: 0,
         items: [],
       };
       map.set(firstTag, group);
     }
-    group.items.push(toSummary(entry));
+    group.items.push(toSummary(entry, topics));
     group.count++;
   }
   return [...map.values()];
@@ -208,6 +229,7 @@ export async function getProjectGroups(): Promise<ProjectGroup[]> {
 
 /** Return all tag summaries across published entries. */
 export async function getTagSummaries(): Promise<TagSummary[]> {
+  const topics = await getTopics();
   const raw = sortedRawEntries(await getCollection('entries'));
   const map = new Map<string, TagSummary>();
   for (const entry of raw) {
@@ -216,8 +238,10 @@ export async function getTagSummaries(): Promise<TagSummary[]> {
       if (!tag) {
         tag = {
           raw: rawTag,
-          name: tagName(entry, rawTag),
-          url: `${base}/tags/${encodeURIComponent(rawTag)}/`,
+          name: topics.get(rawTag)?.[lang] || topics.get(rawTag)?.zh || topics.get(rawTag)?.en || tagName(entry, rawTag),
+          url: topics.get(rawTag).paths('tags')[lang],
+          slug: lang === 'en' ? topics.get(rawTag).slug : rawTag,
+          paths: topics.get(rawTag).paths('tags'),
           count: 0,
         };
         map.set(rawTag, tag);
@@ -230,11 +254,12 @@ export async function getTagSummaries(): Promise<TagSummary[]> {
 
 /** Return full entry detail including rendered HTML, TOC, gallery, and related entries. */
 export async function getEntryDetailById(entryId: string): Promise<EntryDetail | null> {
+  const topics = await getTopics();
   const raw = sortedRawEntries(await getCollection('entries'));
   const found = raw.find((e) => e.data.id === entryId);
   if (!found) return null;
 
-  const summary = toSummary(found);
+  const summary = toSummary(found, topics);
   const d = found.data;
   const useEnglishBody = (lang === 'en' && Boolean(d.english?.body)) || (lang === 'zh' && !found.body?.trim() && Boolean(d.english?.body));
   const bodySource = useEnglishBody ? (d.english?.body || '') : (found.body || '');
@@ -248,12 +273,10 @@ export async function getEntryDetailById(entryId: string): Promise<EntryDetail |
     return {
       asset,
       src: `${rootBase}/media/${asset}`,
+      srcset:imageSrcset(asset),
       alt: photoText(p, 'alt') || photoText(p, 'caption'),
       caption: photoText(p, 'caption'),
-      camera: p.camera ? String(p.camera) : undefined,
-      lens: p.lens ? String(p.lens) : undefined,
-      film: p.film ? String(p.film) : undefined,
-      exposure: p.exposure ? String(p.exposure) : undefined,
+      ...Object.fromEntries(['focalLength','iso','aperture','shutter','flash'].filter(key => typeof p[key] === 'string').map(key => [key,p[key]])),
     };
   });
 
@@ -262,7 +285,7 @@ export async function getEntryDetailById(entryId: string): Promise<EntryDetail |
     ? raw
         .filter((e) => e.data.id !== d.id && e.data.tags?.[0] === firstRawTag)
         .slice(0, 3)
-        .map(toSummary)
+        .map(entry => toSummary(entry, topics))
     : [];
 
   return {

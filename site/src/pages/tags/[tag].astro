@@ -2,18 +2,21 @@
 import Layout from '../../layouts/Layout.astro';
 import EntryList from '../../components/EntryList.astro';
 import { getEntrySummaries, getTagSummaries } from '../../lib/content-api';
-import { t } from '../../lib/content';
+import { t, lang, rootBase } from '../../lib/content';
 
 export async function getStaticPaths() {
   const tags = await getTagSummaries();
-  return tags.map((tag) => ({ params: { tag: tag.raw }, props: { tag } }));
+  return tags.flatMap(tag => [
+    {params: {tag: tag.slug}, props: {tag, redirect: false}},
+    ...(lang === 'en' && tag.slug !== tag.raw ? [{params: {tag: tag.raw}, props: {tag, redirect: true}}] : []),
+  ]);
 }
 
-const { tag } = Astro.props;
+const { tag, redirect } = Astro.props;
 const all = (await getEntrySummaries()).filter((e) => e.tags.some((item) => item.raw === tag.raw));
 ---
-<Layout title={tag.name}>
+{redirect ? <html lang="en"><head><meta charset="utf-8"/><meta name="robots" content="noindex"/><link rel="canonical" href={new URL(tag.url, Astro.site)}/><meta http-equiv="refresh" content={`0;url=${tag.url}`}/><title>Redirecting</title></head><body><a href={tag.url}>Continue to {tag.name}</a></body></html> : <Layout title={tag.name} localizedPaths={tag.paths}>
   <h1 class="page-title">#{tag.name}</h1>
   <p class="page-description">{all.length} {t('篇内容', 'entries')}</p>
   <EntryList items={all} />
-</Layout>
+</Layout>}

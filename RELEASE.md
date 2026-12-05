@@ -1,3 +1,19 @@
+# Maintenance: bilingual URLs, publishing reliability and metadata privacy
+
+## Changes — 2026-12-06
+
+- Reconciled the preserved Windows worktree with cc16b27 and continued directly on main.
+- Added English tag/project slugs, stable topic matching, collision handling, correct language counterparts and sitemaps, plus permanent redirects for legacy English URLs.
+- Added private persisted translation jobs with Markdown protection, progress, failed-part resume and concise gateway errors; original drafts and existing translations are kept on failure.
+- Added on-demand Mermaid rendering, an accessible album viewer, categories, portable bilingual Markdown/image export, external image import and responsive image variants with private sanitized high-resolution masters.
+- Restricted photo fields to focal length, ISO, aperture, shutter and flash. Scrubbed EXIF/XMP, GPS, camera/lens/device identifiers, comments and thumbnails on upload/import/export/rebuild; preserved GIF animation. Added an explicit existing-media purge command without rewriting article history.
+- Replaced personal default descriptions, identity and editor examples with generic defaults and configurable optional author/profile fields.
+- Added scoped build credentials, retained-install migration, optional GitHub Actions dispatch and conservative daily artifact retention.
+
+Validation includes real Go/Astro bilingual publication and authenticated previews, English topic/counterpart/sitemap/308 checks, translation failure-and-resume tests, image privacy and GIF tests, export/retention/credential tests, browser checks of routing/Mermaid/editor fields and a 390 px album viewer, Node admin/topic regressions, Python lifecycle/cache tests, clean npm ci and Linux packaging. Production deployment, actual low-memory-host measurement and search-engine recrawling remain target-environment acceptance items; fixtures stay local.
+
+---
+
 # Flat frontend and server lifecycle
 
 ## Changes — 2026-12-03

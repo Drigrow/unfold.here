@@ -2,18 +2,21 @@
 import Layout from '../../../layouts/Layout.astro';
 import EntryList from '../../../components/EntryList.astro';
 import { getProjectGroups } from '../../../lib/content-api';
-import { base, t } from '../../../lib/content';
+import { base, t, lang } from '../../../lib/content';
 
 export async function getStaticPaths() {
   const groups = await getProjectGroups();
-  return groups.map((group) => ({ params: { tag: group.raw }, props: { group } }));
+  return groups.flatMap(group => [
+    {params: {tag: group.slug}, props: {group, redirect: false}},
+    ...(lang === 'en' && group.slug !== group.raw ? [{params: {tag: group.raw}, props: {group, redirect: true}}] : []),
+  ]);
 }
 
-const { group } = Astro.props;
+const { group, redirect } = Astro.props;
 ---
-<Layout title={group.name}>
+{redirect ? <html lang="en"><head><meta charset="utf-8"/><meta name="robots" content="noindex"/><link rel="canonical" href={new URL(group.url, Astro.site)}/><meta http-equiv="refresh" content={`0;url=${group.url}`}/><title>Redirecting</title></head><body><a href={group.url}>Continue to {group.name}</a></body></html> : <Layout title={group.name} localizedPaths={group.paths}>
   <a class="eyebrow" href={`${base}/projects/`}>← {t('全部项目', 'All projects')}</a>
   <h1>{group.name}</h1>
   <p class="page-description">{group.count} {t('篇相关文章', 'related articles')}</p>
   <EntryList items={group.items} />
-</Layout>
+</Layout>}

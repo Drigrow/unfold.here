@@ -16,7 +16,7 @@ def run_build(command, site, environment):
         raise RuntimeError('Build command failed:\n' + summary)
 
 def request(server, path, method='GET', data=None, content_type='application/json', timeout=120):
-    req=urllib.request.Request(server.rstrip('/')+path,data=data,method=method,headers={'Authorization':'Bearer '+os.environ['ADMIN_TOKEN'],'Content-Type':content_type})
+    req=urllib.request.Request(server.rstrip('/')+path,data=data,method=method,headers={'Authorization':'Bearer '+(os.environ.get('BUILD_TOKEN') or os.environ['ADMIN_TOKEN']),'Content-Type':content_type})
     host = urlsplit(server).hostname
     # Local publishing must work even when the host has a system HTTP proxy.
     opener = urllib.request.build_opener(urllib.request.ProxyHandler({})) if host in {'127.0.0.1', '::1', 'localhost'} else urllib.request.build_opener()
@@ -57,6 +57,8 @@ def main():
             site=root/'site';shutil.copytree(project/'site',site,ignore=shutil.ignore_patterns('node_modules','dist','dist-preview','dist-preview-v2','.bundle-bootstrap','.astro','media'))
             if (snapshot/'media').exists():shutil.copytree(snapshot/'media',site/'public/media',dirs_exist_ok=True)
             environment={**os.environ,'CONTENT_SNAPSHOT':str(snapshot/'content'),'BUILD_OUTPUT':str(output),'BUILD_CACHE':str(root/'astro-cache'),'SITE_URL':os.environ.get('SITE_URL',args.server),'BASE_PATH':base,'PREVIEW_BUILD':str(job['kind']=='preview').lower()}
+            if (snapshot/'media-variants.json').is_file():
+                environment['MEDIA_VARIANTS_PATH']=str(snapshot/'media-variants.json')
             if (snapshot/'site.json').is_file():
                 environment['SITE_SETTINGS_PATH']=str(snapshot/'site.json')
             run_build(['node','scripts/build.mjs'],site,environment)

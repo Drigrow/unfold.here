@@ -111,7 +111,7 @@ func TestBYOKSettingsAndGeneration(t *testing.T) {
 func TestTranslationAndAutomaticAddress(t *testing.T) {
 	s := testServer(t)
 	asset := strings.Repeat("a", 64)
-	if err := os.WriteFile(filepath.Join(s.root, "media", asset), []byte("test-image"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(s.root, "media", asset), []byte("GIF89a\x01\x00\x01\x00\x80\x00\x00\x00\x00\x00\xff\xff\xff,\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02D\x01\x00;"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	w := call(t, s, "POST", "/api/entries", Document{Kind: "post", Title: "双语文章", Tags: []string{"OpenWrt"}, Body: "中文", English: &Translation{Title: "Bilingual article", Body: "![English only](asset:" + asset + ")"}})

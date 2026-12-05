@@ -15,7 +15,7 @@ const { items } = Astro.props;
         <a href={e.url}>
           {e.cover ? (
             <div class="photo-frame">
-              <img src={e.cover.url} alt={e.title} loading="lazy" decoding="async" />
+              <img src={e.cover.url} srcset={e.cover.srcset} sizes="(max-width:600px) 90vw, 480px" alt={e.title} loading="lazy" decoding="async" />
             </div>
           ) : (
             <div class="photo-placeholder">{t('查看摄影记录', 'View photo story')}</div>

@@ -1,0 +1,11 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import {getEntrySummaries} from '../../lib/content-api';
+import {base,t} from '../../lib/content';
+const counts=new Map<string,number>();
+for(const entry of await getEntrySummaries()) if(entry.category) counts.set(entry.category,(counts.get(entry.category)||0)+1);
+---
+<Layout title={t('分类','Categories')}>
+  <h1>{t('分类','Categories')}</h1>
+  {counts.size ? <ul>{[...counts].map(([category,count])=><li><a href={`${base}/categories/${encodeURIComponent(category)}/`}>{category}</a> · {count}</li>)}</ul> : <p class="empty">{t('还没有设置分类。','No categories have been added yet.')}</p>}
+</Layout>

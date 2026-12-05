@@ -54,6 +54,24 @@ func TestAstroPublicationAndPreviewIntegration(t *testing.T) {
 			t.Fatal("single-language tag fallback is missing")
 		}
 	}
+	for _, path := range []string{"/en/tags/campus-network/", "/en/projects/topic/openwrt/"} {
+		page := call(t, s, "GET", path, nil)
+		if page.Code != 200 {
+			t.Fatalf("English topic missing %s: %d", path, page.Code)
+		}
+	}
+	legacy := call(t, s, "GET", "/en/tags/%E6%A0%A1%E5%9B%AD%E7%BD%91/", nil)
+	if legacy.Code != 308 || legacy.Header().Get("Location") != "/en/tags/campus-network/" {
+		t.Fatal("legacy English topic did not redirect", legacy.Code, legacy.Header())
+	}
+	englishTopic := call(t, s, "GET", "/en/tags/campus-network/", nil).Body.String()
+	if !strings.Contains(englishTopic, `hreflang="zh-CN" href="https://example.com/tags/%E6%A0%A1%E5%9B%AD%E7%BD%91/"`) {
+		t.Fatal("topic language counterpart is incorrect")
+	}
+	sitemap := call(t, s, "GET", "/en/sitemap.xml", nil).Body.String()
+	if !strings.Contains(sitemap, "<loc>https://example.com/en/tags/campus-network/</loc>") || strings.Contains(sitemap, "<loc>https://example.com/en/tags/%E6%A0%A1%E5%9B%AD%E7%BD%91/") {
+		t.Fatal("sitemap still lists a legacy tag URL")
+	}
 	current := s.manifest.Entries[d.ID]
 	d, _ = s.readDoc(d.ID, current.Draft)
 	d.Body = "unpublished-secret-v2"

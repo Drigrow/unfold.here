@@ -186,6 +186,7 @@ User={state['user']}
 Group={state.get('group', state['user'])}
 WorkingDirectory={current}
 EnvironmentFile={config}
+Environment=GOMEMLIMIT=128MiB
 {extra}ExecStart={command}
 Restart=always
 RestartSec=3
@@ -449,7 +450,7 @@ class Manager:
         self.seed_bootstrap(release, account)
         env = config / 'unfold.env'
         if not env.exists():
-            atomic(env, f'LISTEN={self.state["listen"]}\nDATA_DIR={data}\nPUBLIC_ORIGIN={origin}\nSITE_URL={origin}\nADMIN_TOKEN={secrets.token_hex(32)}\nCOOKIE_SECURE={str(origin.startswith("https://")).lower()}\n')
+            atomic(env, f'LISTEN={self.state["listen"]}\nDATA_DIR={data}\nPUBLIC_ORIGIN={origin}\nSITE_URL={origin}\nADMIN_TOKEN={secrets.token_hex(32)}\nBUILD_TOKEN={secrets.token_hex(32)}\nCOOKIE_SECURE={str(origin.startswith("https://")).lower()}\n')
         elif env_value(env, 'DATA_DIR') != str(data) or env_value(env, 'PUBLIC_ORIGIN') != origin:
             raise RuntimeError('Retained configuration has different paths/origin. Reuse its original --origin and --data-dir or edit the configuration explicitly.')
         if self.state['with_worker']: self.ensure_node()
@@ -472,6 +473,8 @@ class Manager:
         original_state = json.loads(json.dumps(self.state))
         original_env = (self.config / 'unfold.env').read_text()
         restore_env = None
+        if not self.args.rollback and not env_value(self.config / 'unfold.env', 'BUILD_TOKEN'):
+            atomic(self.config / 'unfold.env', original_env.rstrip('\n') + '\nBUILD_TOKEN=' + secrets.token_hex(32) + '\n')
         if self.args.rollback:
             release = (prefix / 'previous').resolve()
             if not (prefix / 'previous').is_symlink() or not (release / 'bin/unfold').is_file(): raise RuntimeError('No previous code release is available')

@@ -78,6 +78,8 @@ type Job struct {
 	EntryID   string `json:"entryId,omitempty"`
 }
 type SiteSettings struct {
+	AuthorName      string `json:"authorName"`
+	ProfileURL      string `json:"profileUrl,omitempty"`
 	Initialized     bool   `json:"initialized"`
 	DescriptionZh   string `json:"descriptionZh"`
 	DescriptionEn   string `json:"descriptionEn"`
@@ -86,6 +88,9 @@ type SiteSettings struct {
 }
 type Server struct {
 	mu                           sync.Mutex
+	aiMu                         sync.Mutex
+	translations                 map[string]bool
+	buildToken                   string
 	workerLastSeen               time.Time
 	workerJobID                  string
 	root, token, origin, release string
@@ -202,9 +207,11 @@ func (s *Server) readDoc(entry, rev string) (Document, error) {
 		return d, e
 	}
 	d.Body = string(parts[1])
+	d.Gallery = sanitizeGallery(d.Gallery)
 	return d, nil
 }
 func (s *Server) storeDoc(d Document) (Document, error) {
+	d.Gallery = sanitizeGallery(d.Gallery)
 	d.Revision = ""
 	b, _ := json.Marshal(d)
 	hash := sha256.Sum256(b)
@@ -323,8 +330,13 @@ func (s *Server) handler(w http.ResponseWriter, r *http.Request) {
 	if private {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Header().Set("X-Robots-Tag", "noindex, nofollow")
-		if !s.authenticate(r) {
+		builder := s.authenticateBuilder(r)
+		if !s.authenticate(r) && !builder {
 			fail(w, 401, errors.New("authentication required"))
+			return
+		}
+		if builder && !builderRoute(r) {
+			fail(w, 403, errors.New("build credential cannot access content administration"))
 			return
 		}
 		if r.Method != "GET" && r.Method != "HEAD" && !s.allowedOrigin(r) {
@@ -333,10 +345,17 @@ func (s *Server) handler(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/ai/") {
+		if s.translationAPI(w, r) {
+			return
+		}
 		s.aiAPI(w, r)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, "/api/") {
+		if r.URL.Path == "/api/media/import" && r.Method == http.MethodPost {
+			s.importMedia(w, r)
+			return
+		}
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.api(w, r)
@@ -371,17 +390,31 @@ func (s *Server) handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "public, max-age=0, must-revalidate")
+	var redirects map[string]string
+	if strings.Contains(r.URL.Path, "/tags/") || strings.Contains(r.URL.Path, "/projects/topic/") {
+		if readJSON(filepath.Join(s.root, "releases", release, "redirects.json"), &redirects) == nil {
+			normalizedPath := (&url.URL{Path: r.URL.Path}).EscapedPath()
+			if target := redirects[normalizedPath]; strings.HasPrefix(target, "/") && !strings.HasPrefix(target, "//") && target != normalizedPath {
+				http.Redirect(w, r, target, http.StatusPermanentRedirect)
+				return
+			}
+		}
+	}
 	http.FileServer(http.Dir(filepath.Join(s.root, "releases", release))).ServeHTTP(w, r)
 }
 func (s *Server) readSiteSettings() SiteSettings {
-	cfg := SiteSettings{
-		DescriptionZh:   "Drigrow 的个人博客，记录技术、摄影和项目。",
-		DescriptionEn:   "Drigrow’s personal blog about technology, photography and ongoing projects.",
+	cfg := SiteSettings{AuthorName: "Unfold",
+		DescriptionZh:   "文字、摄影与项目记录。",
+		DescriptionEn:   "Writing, photography and ongoing projects.",
 		SocialImageMode: "none",
 	}
 	var stored SiteSettings
 	if err := readJSON(filepath.Join(s.root, "settings", "site.json"), &stored); err == nil {
 		cfg.Initialized = stored.Initialized
+		if strings.TrimSpace(stored.AuthorName) != "" {
+			cfg.AuthorName = stored.AuthorName
+		}
+		cfg.ProfileURL = stored.ProfileURL
 		if strings.TrimSpace(stored.DescriptionZh) != "" {
 			cfg.DescriptionZh = stored.DescriptionZh
 		}
@@ -423,7 +456,21 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			if mode == "none" {
 				img = ""
 			}
-			next := SiteSettings{
+			if len(input.AuthorName) > 120 {
+				fail(w, 400, errors.New("author name is too long"))
+				return
+			}
+			if input.ProfileURL != "" {
+				u, err := url.Parse(input.ProfileURL)
+				if err != nil || (u.Scheme != "https" && u.Scheme != "http") || u.Host == "" || u.User != nil {
+					fail(w, 400, errors.New("invalid profile URL"))
+					return
+				}
+			}
+			if strings.TrimSpace(input.AuthorName) == "" {
+				input.AuthorName = "Unfold"
+			}
+			next := SiteSettings{AuthorName: strings.TrimSpace(input.AuthorName), ProfileURL: input.ProfileURL,
 				Initialized:     true,
 				DescriptionZh:   strings.TrimSpace(input.DescriptionZh),
 				DescriptionEn:   strings.TrimSpace(input.DescriptionEn),
@@ -431,10 +478,10 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 				SocialImage:     img,
 			}
 			if next.DescriptionZh == "" {
-				next.DescriptionZh = "Drigrow 的个人博客，记录技术、摄影和项目。"
+				next.DescriptionZh = "文字、摄影与项目记录。"
 			}
 			if next.DescriptionEn == "" {
-				next.DescriptionEn = "Drigrow’s personal blog about technology, photography and ongoing projects."
+				next.DescriptionEn = "Writing, photography and ongoing projects."
 			}
 			if err := jsonFile(filepath.Join(s.root, "settings", "site.json"), next); err != nil {
 				fail(w, http.StatusInternalServerError, err)
@@ -456,6 +503,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			fail(w, 500, err)
 			return
 		}
+		s.notifyBuilder(job)
 		send(w, 202, job)
 		return
 	}
@@ -484,6 +532,15 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 		entry, ok := s.manifest.Entries[eid]
 		if !ok {
 			http.NotFound(w, r)
+			return
+		}
+		if len(p) == 4 && p[3] == "export" && r.Method == http.MethodGet {
+			d, err := s.readDoc(eid, entry.Draft)
+			if err != nil {
+				fail(w, 500, err)
+				return
+			}
+			s.exportEntry(w, r, d)
 			return
 		}
 		if len(p) == 3 && r.Method == "GET" {
@@ -551,6 +608,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 					fail(w, 500, e)
 					return
 				}
+				s.notifyBuilder(job)
 				send(w, 202, job)
 				return
 			}
@@ -592,6 +650,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 					fail(w, 500, e)
 					return
 				}
+				s.notifyBuilder(job)
 				send(w, 202, job)
 				return
 			}
@@ -599,6 +658,15 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.URL.Path == "/api/media" && r.Method == "POST" {
 		s.upload(w, r)
+		return
+	}
+	if len(p) == 4 && p[1] == "media" && validRevision.MatchString(p[2]) && p[3] == "original" && r.Method == http.MethodGet {
+		var metadata MediaMetadata
+		if readJSON(filepath.Join(s.root, "media-meta", p[2]+".json"), &metadata) != nil || !validRevision.MatchString(metadata.Master) {
+			http.NotFound(w, r)
+			return
+		}
+		http.ServeFile(w, r, filepath.Join(s.root, "masters", metadata.Master))
 		return
 	}
 	if len(p) == 3 && p[1] == "media" && validRevision.MatchString(p[2]) && r.Method == "GET" {
@@ -665,6 +733,7 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 				fail(w, 500, e)
 				return
 			}
+			s.notifyBuilder(job)
 			send(w, 202, job)
 			return
 		}
@@ -721,12 +790,12 @@ func (s *Server) api(w http.ResponseWriter, r *http.Request) {
 			if e != nil {
 				return e
 			}
-			defer f.Close()
 			out, e := z.Create(filepath.ToSlash(rel))
 			if e != nil {
 				return e
 			}
 			_, e = io.Copy(out, f)
+			f.Close()
 			return e
 		})
 		return
@@ -819,7 +888,7 @@ func decodeImageDimensions(b []byte) (int, int, error) {
 	return cfg.Width, cfg.Height, e
 }
 func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
-	r.Body = http.MaxBytesReader(w, r.Body, 21<<20)
+	r.Body = http.MaxBytesReader(w, r.Body, 64<<20)
 	if e := r.ParseMultipartForm(2 << 20); e != nil {
 		fail(w, 400, e)
 		return
@@ -841,10 +910,19 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request) {
 		fail(w, 400, errors.New("invalid or excessively large image"))
 		return
 	}
+	b, e = sanitizeImage(b)
+	if e != nil {
+		fail(w, 400, e)
+		return
+	}
 	hash := sha256.Sum256(b)
 	aid := hex.EncodeToString(hash[:])
 	if e = atomicFile(filepath.Join(s.root, "media", aid), b); e != nil {
 		fail(w, 500, e)
+		return
+	}
+	if e = s.storeAlternatives(r, aid); e != nil {
+		fail(w, 400, e)
 		return
 	}
 	send(w, 200, map[string]any{"id": aid, "reference": "asset:" + aid, "width": width, "height": height})
@@ -907,7 +985,12 @@ func (s *Server) snapshot(kind, eid, revision string) (Job, error) {
 			}
 		}
 		d.Body = assetRef.ReplaceAllString(d.Body, "/media/$1")
-		raw, _ := os.ReadFile(filepath.Join(s.repo(), "entries", key, rev+".md"))
+		d.Gallery = sanitizeGallery(d.Gallery)
+		meta := d
+		meta.Body = ""
+		header, _ := json.Marshal(meta)
+		raw := append([]byte("---\n"), header...)
+		raw = append(raw, []byte("\n---\n"+d.Body)...)
 		raw = assetRef.ReplaceAll(raw, []byte("/media/$1"))
 		out, err := z.Create("content/" + key + ".md")
 		if err == nil {
@@ -919,12 +1002,37 @@ func (s *Server) snapshot(kind, eid, revision string) (Job, error) {
 			return job, err
 		}
 	}
+	variants := map[string][]MediaVariant{}
+	for aid := range assets {
+		var meta MediaMetadata
+		if readJSON(filepath.Join(s.root, "media-meta", aid+".json"), &meta) == nil {
+			variants[aid] = meta.Variants
+		}
+	}
+	for _, items := range variants {
+		for _, variant := range items {
+			if validRevision.MatchString(variant.ID) {
+				assets[variant.ID] = true
+			}
+		}
+	}
+	if data, err := json.Marshal(variants); err == nil {
+		if out, err := z.Create("media-variants.json"); err == nil {
+			_, _ = out.Write(data)
+		}
+	}
 	for aid := range assets {
 		b, err := os.ReadFile(filepath.Join(s.root, "media", aid))
 		if err != nil {
 			z.Close()
 			f.Close()
 			return job, fmt.Errorf("missing asset %s", aid)
+		}
+		b, err = sanitizeImage(b)
+		if err != nil {
+			z.Close()
+			f.Close()
+			return job, err
 		}
 		out, err := z.Create("media/" + aid)
 		if err != nil {
@@ -941,6 +1049,13 @@ func (s *Server) snapshot(kind, eid, revision string) (Job, error) {
 	siteCfg := s.readSiteSettings()
 	if siteCfg.SocialImageMode == "custom" && validRevision.MatchString(siteCfg.SocialImage) && !assets[siteCfg.SocialImage] {
 		if b, err := os.ReadFile(filepath.Join(s.root, "media", siteCfg.SocialImage)); err == nil {
+			if clean, err := sanitizeImage(b); err == nil {
+				b = clean
+			} else {
+				z.Close()
+				f.Close()
+				return job, err
+			}
 			if out, err := z.Create("media/" + siteCfg.SocialImage); err == nil {
 				_, _ = out.Write(b)
 			}
@@ -1075,6 +1190,18 @@ func (s *Server) install(w http.ResponseWriter, r *http.Request, job Job) {
 	send(w, 200, job)
 }
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--purge-metadata" {
+		root := os.Getenv("DATA_DIR")
+		if root == "" {
+			log.Fatal("DATA_DIR is required for --purge-metadata")
+		}
+		count, err := purgeStoredMetadata(root)
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("Purged metadata from %d image files. Rebuild the site to remove legacy gallery fields.\n", count)
+		return
+	}
 	token := os.Getenv("ADMIN_TOKEN")
 	if len(token) < 32 {
 		log.Fatal("ADMIN_TOKEN must contain at least 32 characters")
@@ -1084,7 +1211,7 @@ func main() {
 	if e != nil || u.Host == "" || u.Path != "" {
 		log.Fatal("PUBLIC_ORIGIN must be an origin without a trailing slash")
 	}
-	s := &Server{root: env("DATA_DIR", "./data"), token: token, origin: origin, secure: env("COOKIE_SECURE", "true") == "true"}
+	s := &Server{buildToken: os.Getenv("BUILD_TOKEN"), root: env("DATA_DIR", "./data"), token: token, origin: origin, secure: env("COOKIE_SECURE", "true") == "true"}
 	for _, dir := range []string{s.repo(), filepath.Join(s.root, "media"), filepath.Join(s.root, "jobs"), filepath.Join(s.root, "releases")} {
 		if e = os.MkdirAll(dir, 0700); e != nil {
 			log.Fatal(e)
@@ -1105,6 +1232,7 @@ func main() {
 	if readJSON(filepath.Join(s.root, "current.json"), &pointer) == nil && validID.MatchString(pointer["release"]) {
 		s.release = pointer["release"]
 	}
+	go s.maintainArtifacts()
 	server := &http.Server{Addr: env("LISTEN", "127.0.0.1:8080"), Handler: http.HandlerFunc(s.handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 90 * time.Second, WriteTimeout: 90 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
 	log.Printf("unfold listening %s", server.Addr)
 	log.Fatal(server.ListenAndServe())

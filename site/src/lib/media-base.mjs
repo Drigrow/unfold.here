@@ -1,9 +1,16 @@
+import {readFileSync} from 'node:fs';
 export default function mediaBase() {
+  let variants={};try{if(process.env.MEDIA_VARIANTS_PATH)variants=JSON.parse(readFileSync(process.env.MEDIA_VARIANTS_PATH,'utf8'))}catch{}
   return (tree) => {
     const base = (process.env.BASE_PATH || '/').replace(/\/$/, '');
     const root = process.env.SITE_LANGUAGE === 'en' ? base.replace(/\/en$/, '') : base;
 
     function visit(node) {
+      if (node.tagName === 'img' && node.properties) {
+        const id=String(node.properties.src || '').match(/(?:asset:|\/media\/)([a-f0-9]{64})/)?.[1];
+        if(id && variants[id]?.length) { node.properties.srcSet=variants[id].map(item=>`${root}/media/${item.id} ${item.width}w`).join(', ');node.properties.sizes='(max-width:800px) 95vw, 800px'; }
+        node.properties.loading='lazy';node.properties.decoding='async';
+      }
       if (node.properties) {
         for (const key of ['src', 'href']) {
           const value = node.properties[key];

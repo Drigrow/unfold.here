@@ -1,0 +1,28 @@
+name: Build queued publication
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: Queued Unfold build job ID
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: unfold-publication
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Build and return the queued snapshot
+        env:
+          BUILD_TOKEN: ${{ secrets.UNFOLD_BUILD_TOKEN }}
+          SITE_URL: ${{ secrets.UNFOLD_SERVER_URL }}
+          JOB_ID: ${{ inputs.job_id }}
+        run: python3 scripts/build_runner.py --server "$SITE_URL" --job "$JOB_ID"

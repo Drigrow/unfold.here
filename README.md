@@ -30,7 +30,7 @@ The launcher compiles the Go service and starts it alongside the build worker. I
 
 Sign in at the printed `/admin/` address. The local worker reuses `site/node_modules`, so publishing does not run `npm ci` every time. Run `npm ci` again when the site's dependency lockfile changes. The launcher keeps local credentials and logs under `.runtime/`; content is stored under `data/`.
 
-Create an Article or Photography entry, write its title and text (either single-language or bilingual), and save a draft. Page addresses are generated when left blank. Paste images with Ctrl+V, drop files into the editor or album area, or use the upload buttons; add inline captions with `![alt](asset:... "caption")`. Albums extract EXIF metadata in the browser and provide visual ordering, captions, camera details, and cover selection. The project field becomes the first tag; additional tags are comma-separated.
+Create an Article or Photography entry, write its title and text (either single-language or bilingual), and save a draft. Page addresses are generated when left blank. Paste images with Ctrl+V, drop files into the editor or album area, or use the upload buttons; add inline captions with `![alt](asset:... "caption")`. Albums extract the permitted five camera settings in the browser and provide visual ordering, captions, and cover selection. The project field becomes the first tag; additional tags are comma-separated.
 
 Use the editor's Chinese and English tabs for two versions of the same entry. A missing translation falls back to the available language with a clear notice on the public page. UI language can be changed independently.
 
@@ -73,12 +73,12 @@ The build worker polls every five seconds, processes one task at a time, reuses 
 Run exactly one worker per site. Duplicate workers are prevented on the same computer. npm registry access is required for the first dependency installation or after dependencies/toolchains change; ordinary article and photo updates reuse the installed packages. The managed worker stores them under `DATA_DIR/worker-cache/builds` and runs at a lower CPU priority than the serving process. External workers default to `~/.cache/unfold`; set `UNFOLD_BUILD_CACHE` to choose another cache directory. Stop the worker before removing its dependency cache to reclaim disk space; the next build reinstalls it.
 
 ```sh
-export ADMIN_TOKEN='replace-with-the-server-access-key'
+export BUILD_TOKEN='replace-with-the-scoped-build-key'
 export SITE_URL=https://unfold.here
 python3 scripts/build_worker.py --server https://unfold.here
 ```
 
-Replace the key placeholder with the server's access key. On Windows, use PowerShell's `$env:ADMIN_TOKEN` and `$env:SITE_URL`, and `python` instead of `python3`. On a managed server, enable persistent automatic builds with `sudo bash /opt/unfold/current/update.sh --configure-only --with-worker`; this installs Node and loads the existing credentials. Manual workers automatically read `/etc/unfold/unfold.env` for the matching site or local service; use `--env-file PATH` for a custom configuration. Explicit environment values take precedence. Use `--once` to process the current queue and exit, or run a specific job:
+Replace the key placeholder with the server's access key. On Windows, use PowerShell's `$env:BUILD_TOKEN` and `$env:SITE_URL`, and `python` instead of `python3`. On a managed server, enable persistent automatic builds with `sudo bash /opt/unfold/current/update.sh --configure-only --with-worker`; this installs Node and loads the existing credentials. Manual workers automatically read `/etc/unfold/unfold.env` for the matching site or local service; use `--env-file PATH` for a custom configuration. Explicit environment values take precedence. Use `--once` to process the current queue and exit, or run a specific job:
 
 ```sh
 python scripts/build_runner.py --server https://unfold.here --job JOB_ID
@@ -151,7 +151,31 @@ Revision history restores an earlier version as a draft, which can then be publi
 
 The admin extracts EXIF metadata from photos in the browser and converts JPEG/PNG/WebP images to WebP before upload (targeting `< 1 MiB` by default, or `< 4 MiB` when the high-res option is checked; animated GIFs are preserved). The server accepts JPEG, PNG, GIF, and WebP uploads up to 20 MiB. Album images link to their full uploaded versions.
 
-Monitor disk use with `du -sh /var/lib/unfold/*`. Releases and jobs are not garbage-collected automatically. With the service stopped, remove unused artifacts while keeping the live release, the manifest's target job, and previews still in use. Back up content and images before changing their retention. The systemd 192 MB limit is a constraint, not a measured memory guarantee.
+Monitor disk use with `du -sh /var/lib/unfold/*`. Daily artifact retention is described below. Immutable content history and backups remain explicit owner-managed data. The systemd 192 MB limit is a constraint, not a measured memory guarantee.
+
+
+
+## Maintenance update
+
+Default authorship, descriptions and editor examples are generic. Configure the optional author name/profile under Site & sharing card.
+
+English tag/project archives use English slugs, such as `/en/tags/network/`, with matching language links, canonical/hreflang and sitemaps. The Go service returns HTTP 308 for old English paths containing Chinese topic keys; static exports include canonical, noindex redirect pages. Missing translations retain their available label and receive an ASCII fallback URL. Colliding names remain separate topics.
+
+Article translations run as private persisted background jobs. Progress is polled separately. Retrying the same source resumes failed parts; code fences, inline code, formulas, image references and URLs are protected. Complete results fill the draft without saving or publishing it. Provider keys are not stored in job records. Gateway HTML is replaced by an actionable bilingual error.
+
+Uploads/imports strip EXIF, XMP, GPS, camera/lens IDs, comments and embedded thumbnails. Only focal length, ISO, aperture, shutter and flash are retained as separate photo fields. GIF timing/looping is preserved. Sanitized high-resolution masters remain private; public builds include only display images and responsive variants. Historical media are scrubbed during rebuild. After backing up, purge existing stored/built files with:
+
+```sh
+sudo -u unfold env DATA_DIR=/var/lib/unfold /opt/unfold/current/bin/unfold --purge-metadata
+```
+
+Then rebuild published content to remove legacy gallery fields and install the new routes. This does not rewrite immutable article Git history or remote/CDN copies.
+
+Export article and images creates bilingual Markdown with working relative image paths. Import external images downloads inline Markdown images in place, without forwarding credentials, and rejects private-network destinations. Categories are editable and browsable. Albums have a keyboard-accessible fullscreen viewer; Mermaid loads on demand.
+
+Daily retention protects the current public release, target/queued jobs, recent builds, and at least the latest five successful publications. Artifacts older than RETAIN_DAYS (default 7) and unsaved/unreferenced media past that grace period can be removed. Every immutable article revision and its referenced assets is retained. RETAIN_RELEASES defaults to 5, with a minimum of 2.
+
+External builders use BUILD_TOKEN, generated on setup and added during updates without changing the admin key. It permits build jobs, snapshots, artifact/failure uploads and heartbeats, while denying content administration, backups, previews and AI settings. ADMIN_TOKEN remains a legacy fallback. See the deployment guide for the optional GitHub Actions workflow.
 
 ## Validation
 
@@ -162,7 +186,7 @@ npm run build
 cd ..
 $env:UNFOLD_ASTRO_INTEGRATION='1'
 go test -count=1 -v ./...
-node --test tests/admin.test.cjs
+node --test tests/*.test.cjs
 python scripts/verify_worker.py
 ```
 

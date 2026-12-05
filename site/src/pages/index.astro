@@ -3,7 +3,7 @@ import Layout from '../layouts/Layout.astro';
 import EntryList from '../components/EntryList.astro';
 import PhotoList from '../components/PhotoList.astro';
 import { getEntrySummaries, getProjectGroups } from '../lib/content-api';
-import { base, t } from '../lib/content';
+import { base, t, siteAuthor, siteDescription } from '../lib/content';
 
 const [all, projectGroups] = await Promise.all([getEntrySummaries(), getProjectGroups()]);
 const writing = all.filter((e) => e.kind !== 'photo');
@@ -14,8 +14,8 @@ const projects = projectGroups.slice(0, 4);
   <section class="home-intro">
     <div>
       <p class="intro-eyebrow">unfold.here</p>
-      <h1>Drigrow</h1>
-      <p class="intro-description">{t('技术实践、摄影，以及正在做的项目。', 'Notes on technology, photography and ongoing projects.')}</p>
+      <h1>{siteAuthor}</h1>
+      <p class="intro-description">{siteDescription}</p>
     </div>
     {projects.length > 0 && (
       <aside class="intro-projects">

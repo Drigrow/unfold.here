@@ -62,12 +62,12 @@ This prepares Python, installs Node if needed, reads the existing `/etc/unfold/u
 For a small serving host, select `--without-worker` during setup to keep Node and builds on a separate computer. Run exactly one worker for the site. Use an up-to-date checkout on the build computer with Node and npm installed, and configure credentials before starting it:
 
 ```sh
-export ADMIN_TOKEN='replace-with-the-server-access-key'
+export BUILD_TOKEN='replace-with-the-scoped-build-key'
 export SITE_URL=https://blog.example.com
 python3 scripts/build_worker.py --server https://blog.example.com
 ```
 
-For direct access, use the HTTP IP:port origin instead. In Windows PowerShell, use `$env:ADMIN_TOKEN='...'`, `$env:SITE_URL='...'`, and `python`. A manual worker on the managed server automatically reads `/etc/unfold/unfold.env` only for the matching public origin or local service port. For custom configuration, pass `--env-file /path/to/unfold.env`; explicit environment values take precedence. Configuration files are parsed as data and never executed. Keep external workers running while previewing or publishing. The admin reports when the release is live; queued jobs wait while the worker is offline.
+For direct access, use the HTTP IP:port origin instead. In Windows PowerShell, use `$env:BUILD_TOKEN='...'`, `$env:SITE_URL='...'`, and `python`. A manual worker on the managed server automatically reads `/etc/unfold/unfold.env` only for the matching public origin or local service port. For custom configuration, pass `--env-file /path/to/unfold.env`; explicit environment values take precedence. Configuration files are parsed as data and never executed. Keep external workers running while previewing or publishing. The admin reports when the release is live; queued jobs wait while the worker is offline.
 
 ## Start, stop, and inspect
 
@@ -152,7 +152,7 @@ Updates and uninstallations create backups containing content history, all local
 
 To restore a server backup, stop the service, extract the archive into a separate directory, restore its `data/` and `config/` into the recorded paths, and set data ownership to the service user. Keep the old directories until the restored installation works. Reinstall compatible application code if needed, then rebuild the frontend from published content. The backup's `current.json` can reference a generated release that was excluded; the rebuild replaces that pointer.
 
-Application releases, frontend artifacts, dependency caches, Git history and private backups have no automatic retention policy yet. Monitor disk space, especially on a 5 GB host. Retain `current` and `previous` application targets, the live frontend release, and required history/backups when pruning. `--no-backup` explicitly skips an automatic backup.
+Frontend artifacts have daily retention. Application releases, dependency caches, Git history and private backups remain owner-managed. Monitor disk space, especially on a 5 GB host. Retain `current` and `previous` application targets, the live frontend release, and required history/backups when pruning. `--no-backup` explicitly skips an automatic backup.
 
 Custom directories are supported during setup with `--prefix`, `--data-dir`, `--config-dir`, and `--backup-dir`. They must be separate absolute paths without whitespace. On later commands, supply the custom `--config-dir`; other paths come from the saved installation state.
 
@@ -171,3 +171,14 @@ sudo bash /opt/unfold/current/uninstall.sh --purge --yes
 ```
 
 Backups and shared system packages remain in both cases. Reinstallation after a non-purge uninstall should reuse the original data/config paths and public origin. The scripts check their installation marker and directory boundaries before removing managed paths.
+
+
+## Maintenance migration and external CI
+
+Use BUILD_TOKEN for workers. Setup generates a separate credential; update adds it to retained configurations. Retrieve it privately on the host with `sudo grep '^BUILD_TOKEN=' /etc/unfold/unfold.env`. For the supplied workflow, save UNFOLD_BUILD_TOKEN and UNFOLD_SERVER_URL as repository Actions secrets, then dispatch one job_id.
+
+Optional automatic dispatch uses BUILD_DISPATCH_URL pointing to `https://api.github.com/repos/OWNER/REPO/actions/workflows/build-site.yml/dispatches`, BUILD_DISPATCH_REF=main, and a private BUILD_DISPATCH_TOKEN with repository Actions-write permission. Failures leave jobs queued. This is opt-in; installation alone does not trigger a workflow.
+
+A 256/512 MB serving host should use --without-worker and an external builder. Serving and building have separate requirements. The 128 MiB Go memory target and 192 MB service cap do not substitute for target-host measurement.
+
+Back up the data directory, update, and run `sudo -u unfold env DATA_DIR=/var/lib/unfold /opt/unfold/current/bin/unfold --purge-metadata`, using the configured paths. This strips private metadata from media/masters and built image copies. Rebuild published content afterward to filter old gallery fields and install the English tag URLs/sitemaps. Article Git history and remote caches are preserved. RETAIN_RELEASES and RETAIN_DAYS configure daily artifact retention.

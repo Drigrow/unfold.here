@@ -1,0 +1,67 @@
+---
+import {t} from '../lib/content';
+---
+<dialog class="photo-viewer" aria-label={t('照片查看器', 'Photo viewer')}>
+  <div class="viewer-actions"><button type="button" data-previous aria-label={t('上一张', 'Previous photo')}>←</button><button type="button" data-next aria-label={t('下一张', 'Next photo')}>→</button><button type="button" data-fullscreen>{t('全屏', 'Full screen')}</button><button type="button" data-close>{t('关闭', 'Close')} ×</button></div>
+  <img class="viewer-image" alt="" />
+  <p class="viewer-caption" aria-live="polite"></p>
+  <div class="viewer-thumbnails" aria-label={t('缩略图', 'Thumbnails')}></div>
+</dialog>
+<script>
+  const dialog = document.querySelector<HTMLDialogElement>('.photo-viewer');
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.gallery figure > a')];
+  if (dialog && links.length) {
+    const image = dialog.querySelector<HTMLImageElement>('.viewer-image')!;
+    const caption = dialog.querySelector<HTMLElement>('.viewer-caption')!;
+    const thumbnails = dialog.querySelector<HTMLElement>('.viewer-thumbnails')!;
+    let index = 0;
+    let trigger: HTMLElement | null = null;
+    const show = (next: number) => {
+      index = (next + links.length) % links.length;
+      const original = links[index].querySelector('img')!;
+      image.src = links[index].href;
+      image.alt = original.alt;
+      caption.textContent = `${index + 1} / ${links.length} · ${links[index].closest('figure')?.querySelector('figcaption')?.textContent || original.alt}`;
+      thumbnails.querySelectorAll('button').forEach((button, i) => button.setAttribute('aria-current', String(i === index)));
+    };
+    links.forEach((link, i) => {
+      const thumb = document.createElement('button');
+      const preview = document.createElement('img');
+      preview.src = link.querySelector('img')!.src;
+      preview.alt = link.querySelector('img')!.alt || String(i + 1);
+      preview.loading = 'lazy';
+      thumb.append(preview);
+      thumb.onclick = () => show(i);
+      thumbnails.append(thumb);
+      link.addEventListener('click', event => {
+        event.preventDefault(); trigger = link; show(i); dialog.showModal();
+      });
+    });
+    dialog.querySelector<HTMLButtonElement>('[data-close]')!.onclick = () => dialog.close();
+    dialog.querySelector<HTMLButtonElement>('[data-previous]')!.onclick = () => show(index - 1);
+    dialog.querySelector<HTMLButtonElement>('[data-next]')!.onclick = () => show(index + 1);
+    dialog.querySelector<HTMLButtonElement>('[data-fullscreen]')!.onclick = async () => {
+      try { if (document.fullscreenElement) await document.exitFullscreen(); else await dialog.requestFullscreen(); } catch { /* The modal remains usable without browser fullscreen. */ }
+    };
+    dialog.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft') { event.preventDefault(); show(index - 1); }
+      if (event.key === 'ArrowRight') { event.preventDefault(); show(index + 1); }
+    });
+    dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+    dialog.addEventListener('close', () => { if(document.fullscreenElement === dialog) document.exitFullscreen().catch(()=>{}); image.removeAttribute('src'); trigger?.focus(); });
+  }
+</script>
+<style>
+  .photo-viewer { background:#101317; color:#f5f7fa; border:0; padding:1rem; width:min(96vw, 1500px); max-width:100vw; max-height:96vh; }
+  .photo-viewer::backdrop { background:#000d; }
+  .viewer-actions { display:flex; justify-content:flex-end; gap:.5rem; }
+  button { cursor:pointer; padding:.4rem .8rem; background:transparent; color:inherit; border:1px solid currentColor; border-radius:4px; }
+  .viewer-image { display:block; width:100%; height:65vh; object-fit:contain; margin:1rem auto; }
+  .viewer-caption { text-align:center; margin:.6rem 0; }
+  .viewer-thumbnails { display:flex; justify-content:center; gap:.5rem; overflow:auto; }
+  .viewer-thumbnails :global(button) { padding:2px; opacity:.55; flex-shrink:0; }
+  .viewer-thumbnails :global(button[aria-current="true"]) { opacity:1; outline:2px solid currentColor; }
+  .viewer-thumbnails :global(img) { width:64px; height:48px; object-fit:cover; display:block; }
+  .photo-viewer:fullscreen { width:100vw; height:100vh; max-height:100vh; }
+  @media (max-width:600px) { .viewer-image { height:58vh; } .viewer-actions { justify-content:center; } button { padding:.4rem .5rem; } }
+</style>
